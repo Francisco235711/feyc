@@ -1,0 +1,459 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+/* ════════════ VARIABLES & GENERAL ════════════ */
+:root {
+  --ft-pri: #ff7b00;
+  --ft-pri-dark: #b45309;
+  --ft-sec: #3ddc84;
+  --ft-bg: #0b0d1a;
+  --ft-card: #15182b;
+  --ft-text: #f3f4f6;
+  --ft-text-light: #ffd166;
+  --ft-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+  --ft-radius: 12px;
+}
+
+/* ════════════ MENÚ DE SELECCIÓN DE NIVELES ════════════ */
+.fort-menu-container {
+  padding: 3rem 2rem;
+  text-align: center;
+  background-color: var(--ft-bg);
+  min-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--ft-text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+.fort-menu-header {
+  margin-bottom: 3rem;
+}
+
+.fort-menu-titulo {
+  font-size: 2.8rem;
+  color: var(--ft-text-light);
+  margin-bottom: 0.5rem;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.fort-menu-subtitulo {
+  font-size: 1.2rem;
+  color: var(--ft-text);
+  opacity: 0.8;
+}
+
+.fort-niveles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+  width: 100%;
+  max-width: 1000px;
+  margin-bottom: 4rem;
+}
+
+.fort-nivel-card {
+  background: var(--ft-card);
+  border-radius: var(--ft-radius);
+  padding: 2rem;
+  display: flex;
+  gap: 1.5rem;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 2px solid transparent;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+  position: relative;
+  overflow: hidden;
+  color: var(--ft-text);
+}
+
+.fort-nivel-card:hover:not(.bloqueado) {
+  transform: translateY(-8px);
+  border-color: var(--ft-pri);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+}
+
+.fort-nivel-card.bloqueado {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: #111422;
+}
+
+.fort-nivel-icono {
+  font-size: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fort-nivel-info h3 {
+  font-size: 1.3rem;
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+  color: var(--ft-text-light);
+}
+
+.fort-nivel-info p {
+  font-size: 0.95rem;
+  color: var(--ft-text);
+  opacity: 0.8;
+  margin-bottom: 1rem;
+}
+
+.fort-nivel-footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.fort-nivel-diff {
+  color: var(--ft-text-light);
+}
+
+.fort-nivel-status {
+  font-weight: bold;
+}
+
+.fort-btn-volver {
+  padding: 0.75rem 2rem;
+  font-size: 1rem;
+  font-weight: bold;
+  background-color: var(--ft-card);
+  color: var(--ft-text);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: var(--ft-shadow);
+}
+
+.fort-btn-volver:hover {
+  background-color: #1e223a;
+  border-color: var(--ft-pri);
+}
+
+/* ════════════ JUEGO 1: EL ASCENSO DEL FÉNIX ════════════ */
+.fenix-container {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  max-width: 520px;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--ft-bg);
+  touch-action: none;
+  user-select: none;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: var(--ft-text);
+}
+
+.fenix-canvas {
+  display: block;
+  touch-action: none;
+}
+
+.fenix-hud-top {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  color: var(--ft-text-light);
+  font-size: 13px;
+  pointer-events: none;
+  text-shadow: 0 1px 4px #000;
+}
+
+.fenix-res-bar {
+  position: absolute;
+  top: 54px;
+  left: 10%;
+  width: 80%;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fenix-res-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--ft-sec), var(--ft-text-light));
+  transition: width 0.05s linear;
+}
+
+.fenix-res-indicator {
+  position: absolute;
+  top: 70px;
+  width: 100%;
+  text-align: center;
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 1px;
+  color: var(--ft-sec);
+  pointer-events: none;
+  text-shadow: 0 0 12px var(--ft-text-light), 0 0 24px var(--ft-pri);
+  animation: fenixBlink 0.15s steps(2) infinite;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+.fenix-res-indicator.visible {
+  opacity: 1;
+}
+
+.fenix-message {
+  position: absolute;
+  top: 24%;
+  width: 100%;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  pointer-events: none;
+  text-shadow: 0 1px 6px #000;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+
+.fenix-btn-lateral {
+  position: absolute;
+  bottom: 90px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255, 209, 102, 0.12);
+  border: 2px solid rgba(255, 209, 102, 0.4);
+  color: var(--ft-text-light);
+  font-size: 26px;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.fenix-btn-lateral.left {
+  left: 12px;
+}
+
+.fenix-btn-lateral.right {
+  right: 12px;
+}
+
+.fenix-save-btn {
+  position: absolute;
+  bottom: 170px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 22px;
+  border-radius: 24px;
+  font-weight: 700;
+  background: var(--ft-sec);
+  color: #08130c;
+  border: none;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(61, 220, 132, 0.4);
+}
+
+.fenix-tap-hint {
+  position: absolute;
+  bottom: 14px;
+  width: 100%;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.fenix-start-screen {
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 13, 26, 0.96);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #eee;
+  text-align: center;
+  padding: 24px;
+  gap: 14px;
+  z-index: 10;
+}
+
+.fenix-start-title {
+  font-family: 'Press Start 2P', monospace;
+  color: var(--ft-text-light);
+  margin: 0;
+  font-size: 1.3rem;
+  text-shadow: 0 0 10px rgba(255, 209, 102, 0.3);
+  line-height: 1.4;
+}
+
+.fenix-start-p {
+  max-width: 340px;
+  line-height: 1.5;
+  font-size: 14px;
+}
+
+.fenix-start-btn {
+  padding: 14px 40px;
+  font-size: 18px;
+  font-weight: 800;
+  border-radius: 30px;
+  background: linear-gradient(135deg, var(--ft-pri), var(--ft-text-light));
+  border: none;
+  color: #1a1226;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(255, 123, 0, 0.4);
+  transition: transform 0.2s ease;
+}
+
+.fenix-start-btn:hover {
+  transform: scale(1.05);
+}
+
+.fenix-gyro-btn {
+  padding: 8px 20px;
+  font-size: 13px;
+  border-radius: 20px;
+  background: transparent;
+  border: 1px solid #7ec8ff;
+  color: #7ec8ff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.fenix-gyro-btn:hover {
+  background: rgba(126, 200, 255, 0.1);
+}
+
+.fenix-exit-btn {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  padding: 6px 12px;
+  font-size: 11px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ft-text-light);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  z-index: 20;
+}
+
+.fenix-exit-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+@keyframes fenixBlink {
+  50% {
+    color: var(--ft-text-light);
+  }
+}
+
+/* ════════════ PANTALLA DE VICTORIA ════════════ */
+.fenix-win-screen {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(16, 220, 132, 0.2) 0%, rgba(11, 13, 26, 0.98) 75%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #eee;
+  text-align: center;
+  padding: 24px;
+  gap: 16px;
+  z-index: 10;
+  animation: fenixFadeIn 0.8s ease-out;
+}
+
+.fenix-win-title {
+  font-family: 'Press Start 2P', monospace;
+  color: var(--ft-sec);
+  margin: 0;
+  font-size: 1.3rem;
+  text-shadow: 0 0 15px rgba(61, 220, 132, 0.5);
+  line-height: 1.4;
+}
+
+.fenix-win-p {
+  max-width: 360px;
+  line-height: 1.6;
+  font-size: 14px;
+  color: #ddd;
+}
+
+.fenix-win-stats {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--ft-radius);
+  padding: 16px 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+  width: 80%;
+  max-width: 320px;
+  margin: 10px 0;
+  text-align: left;
+}
+
+.fenix-stat-label {
+  font-size: 12px;
+  color: var(--ft-text-light);
+}
+
+.fenix-stat-val {
+  font-size: 16px;
+  font-weight: 700;
+  text-align: right;
+  color: #fff;
+}
+
+.fenix-win-btn {
+  padding: 12px 36px;
+  font-size: 16px;
+  font-weight: 800;
+  border-radius: 30px;
+  background: linear-gradient(135deg, var(--ft-sec), #8affc1);
+  border: none;
+  color: #08130c;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(61, 220, 132, 0.4);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fenix-win-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 20px rgba(61, 220, 132, 0.6);
+}
+
+.fenix-win-btn-secondary {
+  padding: 8px 20px;
+  font-size: 13px;
+  border-radius: 20px;
+  background: transparent;
+  border: 1px solid #7ec8ff;
+  color: #7ec8ff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.fenix-win-btn-secondary:hover {
+  background: rgba(126, 200, 255, 0.1);
+}
+
+@keyframes fenixFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
