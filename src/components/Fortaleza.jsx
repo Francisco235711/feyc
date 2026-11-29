@@ -28,15 +28,6 @@ const NIVELES_FORTALEZA = [
     dificultad: "Difícil",
     ruta: "/fortaleza/3",
     bloqueado: true
-  },
-  {
-    id: 4,
-    titulo: "La Marcha del Centinela",
-    descripcion: "Auto-disciplina. Administra tu energía para correr y descansar estratégicamente hasta la meta.",
-    icono: "🛡️",
-    dificultad: "Maestro",
-    ruta: "/fortaleza/4",
-    bloqueado: true
   }
 ];
 

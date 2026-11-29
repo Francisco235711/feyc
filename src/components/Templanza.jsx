@@ -13,14 +13,6 @@ const NIVELES_TEMPLANZA = [
   },
   {
     id: 2,
-    titulo: "Castillo de Concentración",
-    descripcion: "Construye tu voluntad resistiendo las distracciones externas.",
-    icono: "🏰",
-    dificultad: "Media",
-    ruta: "/templanza/2"
-  },
-  {
-    id: 3,
     titulo: "El Bosque del Silencio",
     descripcion: "Atraviesa el bosque con movimientos suaves. ¡Resiste las distracciones!",
     icono: "🌲",
@@ -28,7 +20,7 @@ const NIVELES_TEMPLANZA = [
     ruta: "/templanza/3"
   },
   {
-    id: 4,
+    id: 3,
     titulo: "La Cima de la Calma",
     descripcion: "Próximamente: El dominio total de la mente sobre el deseo.",
     icono: "🏔️",

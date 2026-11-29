@@ -69,9 +69,6 @@ export default function MapaVirtudes() {
         >
           <div
             className="modal-contenedor"
-            style={{
-              background: "linear-gradient(135deg, rgba(139, 93, 15, 0.95), rgba(101, 67, 33, 0.95))",
-            }}
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="modal-titulo">
@@ -102,10 +99,9 @@ export default function MapaVirtudes() {
                 }}
                 style={{
                   background: islaSeleccionada.colorBoton,
-                  boxShadow: `0 4px 8px ${islaSeleccionada.colorBoton}60`,
                 }}
               >
-                Iniciar Desafío 
+                Iniciar Desafío
               </button>
               <button
                 onClick={() => setIslaSeleccionada(null)}

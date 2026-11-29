@@ -3,10 +3,49 @@ import { useNavigate } from "react-router-dom";
 import "../design/fortaleza.css";
 import "../design/fortaleza2.css";
 
-// Importar imágenes directamente desde la carpeta de textos e ideas
-import fondoPuenteImg from "../../textos ideas/juego2_fortaleza/fondo puente}.png";
-import sprinsheetsImg from "../../textos ideas/juego2_fortaleza/sprinsheets.png";
-import obstaculosImg from "../../textos ideas/juego2_fortaleza/obstáculos.png";
+// Importar las nuevas imágenes del Nivel 2 de Fortaleza
+import fondoPuenteImg from "../assets/fortaleza/Fortaleza 2/fondo_juego2_fortaleza.jpg";
+import arcoImg from "../assets/fortaleza/Fortaleza 2/Arco.png";
+import castilloImg from "../assets/fortaleza/Fortaleza 2/castillo.png";
+
+import roca1Img from "../assets/fortaleza/Fortaleza 2/rocas/roca 1.png";
+import roca2Img from "../assets/fortaleza/Fortaleza 2/rocas/roca 2.png";
+import roca3Img from "../assets/fortaleza/Fortaleza 2/rocas/roca 3.png";
+import roca4Img from "../assets/fortaleza/Fortaleza 2/rocas/roca 4.png";
+import roca5Img from "../assets/fortaleza/Fortaleza 2/rocas/roca 5.png";
+import roca6Img from "../assets/fortaleza/Fortaleza 2/rocas/roca 6.png";
+import roca7Img from "../assets/fortaleza/Fortaleza 2/rocas/roca 7.png";
+import roca8Img from "../assets/fortaleza/Fortaleza 2/rocas/roca 8.png";
+
+import caida1Img from "../assets/fortaleza/Fortaleza 2/caida/caida 1.png";
+import caida2Img from "../assets/fortaleza/Fortaleza 2/caida/caida 2.png";
+import caida3Img from "../assets/fortaleza/Fortaleza 2/caida/caida 3.png";
+import caida4Img from "../assets/fortaleza/Fortaleza 2/caida/caida 4.png";
+import caida5Img from "../assets/fortaleza/Fortaleza 2/caida/caida 5.png";
+import caida6Img from "../assets/fortaleza/Fortaleza 2/caida/caida 6.png";
+import caida7Img from "../assets/fortaleza/Fortaleza 2/caida/caida 7.png";
+import caida8Img from "../assets/fortaleza/Fortaleza 2/caida/caida 8.png";
+
+import caminando1Img from "../assets/fortaleza/Fortaleza 2/caminando/caminando 1.png";
+import caminando2Img from "../assets/fortaleza/Fortaleza 2/caminando/caminando 2.png";
+import caminando3Img from "../assets/fortaleza/Fortaleza 2/caminando/caminando 3.png";
+import caminando4Img from "../assets/fortaleza/Fortaleza 2/caminando/caminando 4.png";
+import caminando5Img from "../assets/fortaleza/Fortaleza 2/caminando/caminando 5.png";
+import caminando6Img from "../assets/fortaleza/Fortaleza 2/caminando/caminando 6.png";
+import caminando7Img from "../assets/fortaleza/Fortaleza 2/caminando/caminando 7.png";
+import caminando8Img from "../assets/fortaleza/Fortaleza 2/caminando/caminando 8.png";
+
+import escudoArribaImg from "../assets/fortaleza/Fortaleza 2/escudo/escudo arriba.png";
+import escudoMedioImg from "../assets/fortaleza/Fortaleza 2/escudo/escudo medio.png";
+import escudoAbajoImg from "../assets/fortaleza/Fortaleza 2/escudo/escudo abajo.png";
+
+const ROCAS_SRCS = [roca1Img, roca2Img, roca3Img, roca4Img, roca5Img, roca6Img, roca7Img, roca8Img];
+const CAIDA_SRCS = [caida1Img, caida2Img, caida3Img, caida4Img, caida5Img, caida6Img, caida7Img, caida8Img];
+const CAMINANDO_SRCS = [
+  caminando1Img, caminando2Img, caminando3Img, caminando4Img,
+  caminando5Img, caminando6Img, caminando7Img, caminando8Img,
+];
+const ESCUDO_SRCS = [escudoArribaImg, escudoMedioImg, escudoAbajoImg];
 
 /* ============================================================
    CONFIGURACIÓN DEL JUEGO (Reglas de Negocio)
@@ -52,29 +91,26 @@ const CFG = {
 };
 
 const LANE_LABEL = ["ARRIBA", "CENTRO", "ABAJO"];
-const DEBRIS_KINDS = ["rock", "plank", "tile"]; // 3 tipos de obstáculo (roca, tablón, teja)
 
 const QUOTES = [
   "La perseverancia consiste en avanzar paso a paso, incluso cuando el viento sopla en contra. 🚶",
   "El progreso lento sigue siendo progreso. No te desesperes si avanzas despacio. 🛡️",
   "Descansar para recuperar fuerzas es parte de la estrategia, no es rendirse. 🔋",
   "Cuando el vendaval sea demasiado fuerte, plégate y resiste. Volverás a avanzar.",
-  "Cada escombro desviado te hace más atento. ¡Sigue firme! 💪",
+  "Cada roca desviada te hace más atento. ¡Sigue firme! 💪",
 ];
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
-/** Genera un escombro en una altura aleatoria */
+/** Genera una roca voladora en una altura aleatoria */
 const makeDebris = (playerDist, viewMeters) => {
-  const kindIndex = Math.floor(Math.random() * 3);
   return {
     dist: playerDist + viewMeters * rand(0.8, 1.2), // distancia delante del jugador
     lane: Math.floor(Math.random() * 3),            // 0=arriba 1=centro 2=abajo
-    kind: DEBRIS_KINDS[kindIndex],
-    size: rand(22, 32),
-    spin: rand(-0.1, 0.1),
-    angle: 0,
+    size: rand(34, 46),
+    spin: rand(0.12, 0.22),
+    angle: Math.random() * 8,
     alive: true,
   };
 };
@@ -148,6 +184,7 @@ export default function Fortaleza2() {
     shake: 0,
     msg: { text: "", until: 0, color: "#ffd166" },
     startedAt: 0,
+    victoryAt: 0,
     hits: 0,
     blocks: 0,
     exhaustsCount: 0,
@@ -169,38 +206,48 @@ export default function Fortaleza2() {
 
   /* --- Cargar Imágenes --- */
   useEffect(() => {
-    let loadedCount = 0;
-    const totalAssets = 3;
-    const loadedImages = {};
+    let cancelled = false;
+    const loadOne = (src) =>
+      new Promise((resolve, reject) => {
+        const img = new Image();
+        let settled = false;
+        const ok = () => {
+          if (settled) return;
+          settled = true;
+          resolve(img);
+        };
+        const fail = () => {
+          if (settled) return;
+          settled = true;
+          reject(new Error(`Error cargando ${src}`));
+        };
+        img.onload = ok;
+        img.onerror = fail;
+        img.src = src;
+        if (img.complete && img.naturalWidth > 0) ok();
+      });
 
-    const onLoad = () => {
-      loadedCount++;
-      if (loadedCount === totalAssets) {
-        setAssets(loadedImages);
-      }
+    Promise.all([
+      loadOne(fondoPuenteImg),
+      loadOne(arcoImg),
+      loadOne(castilloImg),
+      Promise.all(ROCAS_SRCS.map(loadOne)),
+      Promise.all(CAIDA_SRCS.map(loadOne)),
+      Promise.all(CAMINANDO_SRCS.map(loadOne)),
+      Promise.all(ESCUDO_SRCS.map(loadOne)),
+    ])
+      .then(([fondo, arco, castillo, rocas, caida, caminando, escudo]) => {
+        if (!cancelled) {
+          setAssets({ fondo, arco, castillo, rocas, caida, caminando, escudo });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setAssetsLoadingError(true);
+      });
+
+    return () => {
+      cancelled = true;
     };
-
-    const onError = () => {
-      setAssetsLoadingError(true);
-    };
-
-    const imgFondo = new Image();
-    imgFondo.src = fondoPuenteImg;
-    imgFondo.onload = onLoad;
-    imgFondo.onerror = onError;
-    loadedImages.fondo = imgFondo;
-
-    const imgSprites = new Image();
-    imgSprites.src = sprinsheetsImg;
-    imgSprites.onload = onLoad;
-    imgSprites.onerror = onError;
-    loadedImages.sprites = imgSprites;
-
-    const imgObstaculos = new Image();
-    imgObstaculos.src = obstaculosImg;
-    imgObstaculos.onload = onLoad;
-    imgObstaculos.onerror = onError;
-    loadedImages.obstaculos = imgObstaculos;
   }, []);
 
   /* ============================================================
@@ -558,6 +605,32 @@ export default function Fortaleza2() {
 
       if (p.state === "victory") return;
 
+      /* -- Animación de entrada detrás del castillo antes del mensaje final -- */
+      if (p.state === "entering") {
+        p.dist += 2.2 * f;
+        p.bob += 0.22 * f;
+        updateWindSound(0, true);
+        if (now >= g.victoryAt) {
+          p.state = "victory";
+          setHud({
+            dist: CFG.GOAL_DIST,
+            stamina: Math.round(p.stamina),
+            lane: p.lane,
+            state: "victory",
+            windPhase: "calm",
+            checkpoint: CFG.GOAL_DIST,
+            safe: true,
+            message: "🏰 ¡Llegaste al Castillo! La perseverancia es tu fortaleza.",
+            msgColor: "#ffd166",
+            hits: g.hits,
+            blocks: g.blocks,
+            victory: true,
+            time: Math.floor((now - g.startedAt) / 1000),
+          });
+        }
+        return;
+      }
+
       updateWind(now);
 
       /* -- 🏛️ Checkpoint (Arco de Calma) -- */
@@ -615,11 +688,22 @@ export default function Fortaleza2() {
       // Prevenir retroceso fuera de zona segura o inicio
       p.dist = clamp(p.dist, g.lastCheckpoint, CFG.GOAL_DIST);
 
-      /* -- Victoria -- */
+      /* -- Victoria: entrar detrás del castillo y mostrar mensaje final -- */
       if (p.dist >= CFG.GOAL_DIST) {
-        p.state = "victory";
+        p.state = "entering";
+        g.victoryAt = now + 750;
+        g.debris = [];
+        g.inSafeZone = true;
         playVictoryFanfare();
-        say("🏆 ¡Cruzaste la gran muralla! La perseverancia es tu fortaleza.", 99999, "#ffd166");
+        say("🏰 ¡Llegaste al Castillo de la Fortaleza!", 2000, "#ffd166");
+        setHud((prev) => ({
+          ...prev,
+          dist: CFG.GOAL_DIST,
+          safe: true,
+          message: "🏰 ¡Llegaste al Castillo de la Fortaleza!",
+          msgColor: "#ffd166",
+        }));
+        return;
       }
 
       /* -- 🪨 Escombros (Spawn, Movimiento) -- */
@@ -698,23 +782,24 @@ export default function Fortaleza2() {
        ============================================================ */
     const toX = (dist) => g.W * CFG.PLAYER_SCREEN_X + (dist - g.player.dist) * CFG.PX_PER_M;
     const laneY = (lane) => {
-      const bridgeY = g.H * 0.72;
-      return [bridgeY - 78, bridgeY - 46, bridgeY - 14][lane];
+      const bridgeY = g.H * 0.605;
+      return [bridgeY - 82, bridgeY - 50, bridgeY - 20][lane];
     };
 
     const render = (now) => {
       const { W, H } = g;
       const p = g.player;
-      const bridgeY = H * 0.72;
+      const bridgeY = H * 0.605;
 
       ctx.clearRect(0, 0, W, H);
+      ctx.imageSmoothingEnabled = false;
 
       // --- 1. Fondo del Puente (Parallax) ---
       const bgImg = assets.fondo;
       const bgWidth = W; // Escalar al ancho de pantalla
       const bgHeight = H;
-      // Parallax lento del cielo/montaña
-      const bgOffset = (p.dist * CFG.PX_PER_M * 0.22) % bgWidth;
+      // Parallax lento del cielo/montaña/puente
+      const bgOffset = ((p.dist * CFG.PX_PER_M * 0.22) % bgWidth + bgWidth) % bgWidth;
 
       ctx.save();
       if (g.shake > 0.5) {
@@ -731,7 +816,7 @@ export default function Fortaleza2() {
       ctx.lineWidth = 2;
       const windOffset = (now * (0.16 + g.wind.force * 0.09)) % 220;
       for (let i = 0; i < 12; i++) {
-        const y = (i / 12) * H * 0.65 + 15;
+        const y = (i / 12) * H * 0.58 + 15;
         const x = W - ((windOffset + i * 145) % (W + 220)) + 100;
         ctx.beginPath();
         ctx.moveTo(x, y);
@@ -739,43 +824,26 @@ export default function Fortaleza2() {
         ctx.stroke();
       }
 
-      // --- 3. Marcadores de distancia y Arcos Checkpoint ---
-      // Arcos de piedra
-      for (let m = CFG.CHECKPOINT_EVERY; m <= CFG.GOAL_DIST; m += CFG.CHECKPOINT_EVERY) {
+      // --- 3. Marcadores de distancia y Arcos Checkpoint (Arco.png) ---
+      const archImg = assets.arco;
+      const archH = 185;
+      const archW = archH * (archImg.naturalWidth / archImg.naturalHeight);
+      for (let m = CFG.CHECKPOINT_EVERY; m < CFG.GOAL_DIST; m += CFG.CHECKPOINT_EVERY) {
         const x = toX(m);
-        if (x < -120 || x > W + 120) continue;
+        if (x < -archW || x > W + archW) continue;
         const reached = m <= g.lastCheckpoint;
 
         // Aura de seguridad
-        ctx.fillStyle = reached ? "rgba(61, 220, 132, 0.07)" : "rgba(126, 200, 255, 0.05)";
+        ctx.fillStyle = reached ? "rgba(61, 220, 132, 0.09)" : "rgba(126, 200, 255, 0.06)";
         ctx.fillRect(x - CFG.ARCH_SAFE_RADIUS * CFG.PX_PER_M, 0, CFG.ARCH_SAFE_RADIUS * 2 * CFG.PX_PER_M, bridgeY);
 
-        // Estructura del Arco
-        ctx.fillStyle = reached ? "#587865" : "#5d5668";
-        ctx.fillRect(x - 30, bridgeY - 140, 12, 140);
-        ctx.fillRect(x + 18, bridgeY - 140, 12, 140);
-
-        // Cúpula superior
-        ctx.beginPath();
-        ctx.arc(x, bridgeY - 140, 30, Math.PI, 0);
-        ctx.fill();
+        // Dibujar imagen del Arco apoyada sobre el puente
+        ctx.drawImage(archImg, x - archW / 2, bridgeY - archH + 8, archW, archH);
 
         ctx.fillStyle = reached ? "#3ddc84" : "#c4c0d0";
-        ctx.font = "bold 11px monospace";
+        ctx.font = "bold 9px 'Press Start 2P', monospace";
         ctx.textAlign = "center";
-        ctx.fillText(`🏛️ Checkpoint ${m}m`, x, bridgeY - 180);
-      }
-
-      // Meta final
-      const goalX = toX(CFG.GOAL_DIST);
-      if (goalX < W + 80) {
-        ctx.fillStyle = "#ffd166";
-        ctx.fillRect(goalX, bridgeY - 180, 8, 180);
-        ctx.font = "32px Arial";
-        ctx.fillText("🏁", goalX + 22, bridgeY - 150);
-        ctx.fillStyle = "#ffd166";
-        ctx.font = "bold 13px monospace";
-        ctx.fillText("LA MURALLA DE META", goalX, bridgeY - 195);
+        ctx.fillText(`🏛️ Checkpoint ${m}m`, x, bridgeY - archH - 8);
       }
 
       // --- 4. Guías visuales de los carriles ---
@@ -789,33 +857,18 @@ export default function Fortaleza2() {
       }
       ctx.setLineDash([]);
 
-      // --- 5. Escombros (Matrix Slicing de obstáculos.png) ---
-      const obsImg = assets.obstaculos;
-      const ow = obsImg.width / 4;  // 4 columnas
-      const oh = obsImg.height / 3; // 3 filas (roca, tablón, teja)
-
+      // --- 5. Obstáculos: Rocas animadas (rocas/roca 1..8.png) ---
       for (const d of g.debris) {
         const x = toX(d.dist);
-        if (x < -60 || x > W + 60) continue;
+        if (x < -80 || x > W + 80) continue;
         const y = laneY(d.lane);
 
-        // Mapeo de fila en base al tipo de escombro
-        let row = 0;
-        if (d.kind === "plank") row = 1;
-        if (d.kind === "tile") row = 2;
+        const rockIdx = Math.floor(Math.abs(d.angle) * 2.2) % assets.rocas.length;
+        const rockImg = assets.rocas[rockIdx];
+        const rockH = d.size;
+        const rockW = rockH * (rockImg.naturalWidth / rockImg.naturalHeight);
 
-        // Columna animada basada en la rotación (ángulo)
-        const col = Math.floor(Math.abs(d.angle) * 3) % 4;
-
-        ctx.save();
-        ctx.translate(x, y);
-        // Dibujar el escombro recortado de la matriz
-        ctx.drawImage(
-          obsImg,
-          col * ow, row * oh, ow, oh,     // crop de la matriz
-          -d.size / 2, -d.size / 2, d.size, d.size // dibujar en canvas
-        );
-        ctx.restore();
+        ctx.drawImage(rockImg, x - rockW / 2, y - rockH / 2, rockW, rockH);
       }
 
       // --- 6. Partículas de aire de fondo ---
@@ -828,73 +881,67 @@ export default function Fortaleza2() {
       }
       ctx.globalAlpha = 1.0;
 
-      // --- 7. El Caballero con Escudo (Matrix Slicing de sprinsheets.png) ---
-      const knightImg = assets.sprites;
-      const kw = knightImg.width / 6;  // 6 columnas
-      const kh = knightImg.height / 5; // 5 filas (caminata, defend-mid, defend-high, defend-low, stumble)
-
+      // --- 7. El Caballero (caminando 1..8, escudo arriba/medio/abajo, caida 1..8) ---
       const px = W * CFG.PLAYER_SCREEN_X;
-      // Posición vertical del cuerpo (fija en el puente)
-      const py = bridgeY - 50;
-
       const stunned = p.state === "stunned";
       const exhausted = p.state === "exhausted";
       const defending = p.state === "defending";
-      const walkBob = p.state === "walking" ? Math.sin(p.bob) * 3.5 : 0;
 
-      // Mapear fila según el estado actual
-      let kRow = 0; // Caminata/Caminar (Fila 0)
-      let kCol = 0;
-
+      let knightFrame;
       if (defending) {
-        if (p.lane === 0) kRow = 2;      // Escudo Alto (Fila 2)
-        else if (p.lane === 1) kRow = 1; // Escudo Medio (Fila 1)
-        else kRow = 3;                  // Escudo Bajo (Fila 3)
-        // Animación suave de respiración en defensa (ciclo lento de 4 frames)
-        kCol = Math.floor(now / 150) % 4;
+        knightFrame = assets.escudo[p.lane]; // 0=arriba, 1=medio, 2=abajo
       } else if (stunned) {
-        kRow = 4; // Caída / Golpe (Fila 4)
-        kCol = Math.floor(now / 120) % 4;
+        const stunProgress = clamp(1 - (p.stunUntil - now) / CFG.STUN_MS, 0, 0.999);
+        const fallIdx = Math.floor(stunProgress * assets.caida.length);
+        knightFrame = assets.caida[fallIdx];
       } else if (exhausted) {
-        kRow = 4; // Agotado utiliza frames de cansancio de la fila 4
-        kCol = 4 + (Math.floor(now / 200) % 2); // alterna entre los frames finales de caída
-      } else if (p.state === "walking") {
-        kRow = 0; // Caminata
-        kCol = Math.floor(p.bob) % 6; // Ciclo completo de 6 frames
+        const tiredIdx = 6 + (Math.floor(now / 260) % 2);
+        knightFrame = assets.caida[tiredIdx];
+      } else if (p.state === "walking" || p.state === "entering") {
+        const walkIdx = Math.floor(p.bob) % assets.caminando.length;
+        knightFrame = assets.caminando[walkIdx];
       } else {
-        // Idle (parado esperando o deslizándose pasivamente)
-        kRow = 0;
-        kCol = 0;
+        knightFrame = assets.caminando[0];
       }
 
       ctx.save();
-      // Centrar el personaje en su coordenada
-      ctx.translate(px, py + walkBob);
-
-      // Si está aturdido, hacerlo parpadear
       if (stunned && Math.floor(now / 80) % 2 === 0) {
-        ctx.globalAlpha = 0.4;
+        ctx.globalAlpha = 0.55;
       }
 
-      // Dibujar caballero desde la matriz de sprites
-      const drawSize = 100; // tamaño visual adaptado
-      ctx.drawImage(
-        knightImg,
-        kCol * kw, kRow * kh, kw, kh,        // origen en spritesheet
-        -drawSize / 2, -drawSize / 2, drawSize, drawSize // destino en canvas
-      );
+      const drawH = 124;
+      const drawW = drawH * (knightFrame.naturalWidth / knightFrame.naturalHeight);
+      const drawY = bridgeY - drawH + 8;
+      ctx.drawImage(knightFrame, px - drawW / 2, drawY, drawW, drawH);
 
       ctx.restore();
+
+      // --- 7b. Meta final: Castillo POR DELANTE del guerrero (para que pase por atrás) ---
+      const castleImgAsset = assets.castillo;
+      const castleH = 265;
+      const castleW = castleH * (castleImgAsset.naturalWidth / castleImgAsset.naturalHeight);
+      const goalX = toX(CFG.GOAL_DIST);
+      if (goalX < W + castleW && goalX > -castleW) {
+        ctx.drawImage(castleImgAsset, goalX - castleW / 2, bridgeY - castleH + 10, castleW, castleH);
+        ctx.fillStyle = "#ffd166";
+        ctx.font = "bold 10px 'Press Start 2P', monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("🏰 CASTILLO DE META", goalX, bridgeY - castleH - 10);
+        ctx.textAlign = "left";
+      }
 
       // --- 8. Iconos flotantes de estado ---
       ctx.font = "20px Arial";
       ctx.textAlign = "center";
+      const iconY = bridgeY - 122;
       if (stunned) {
-        ctx.fillText("💫", px, py - 60);
+        ctx.fillText("💫", px, iconY);
       } else if (exhausted) {
-        ctx.fillText("😮‍💨", px, py - 60);
+        ctx.fillText("😮‍💨", px, iconY);
       } else if (g.inSafeZone) {
-        ctx.fillText("🏛️ ZONA SEGURA", px, py - 62);
+        ctx.fillStyle = "#8affc1";
+        ctx.font = "bold 9px 'Press Start 2P', monospace";
+        ctx.fillText("🏛️ ZONA SEGURA", px, iconY);
       }
       ctx.textAlign = "left";
 
@@ -918,7 +965,7 @@ export default function Fortaleza2() {
         ctx.strokeStyle = "rgba(255, 60, 60, 0.4)";
         ctx.lineWidth = 1;
         ctx.fillStyle = "rgba(255, 90, 90, 0.85)";
-        ctx.font = "bold 9px monospace";
+        ctx.font = "bold 8px 'Press Start 2P', monospace";
 
         // Líneas verticales
         for (let x = 50; x < W; x += 50) {
@@ -977,7 +1024,8 @@ export default function Fortaleza2() {
     hud.stamina > 55 ? "#3ddc84" : hud.stamina > 22 ? "#ffd166" : "#ff5e5e";
 
   return (
-    <div ref={containerRef} className="f2-container">
+    <div className="f2-page">
+      <div ref={containerRef} className="f2-container">
       {/* Botón de Salir */}
       <button className="f2-exit-btn" onClick={() => navigate("/fortaleza")}>
         ← Volver al Menú
@@ -1005,7 +1053,7 @@ export default function Fortaleza2() {
           <p className="f2-desc">
             No se pudieron encontrar las imágenes necesarias para el nivel 2. 
             Verifica que estén en: <br />
-            <code>textos ideas/juego2_fortaleza/</code>
+            <code>src/assets/fortaleza/Fortaleza 2/</code>
           </p>
           <button className="f2-btn f2-btn-start" style={{ background: "#ff5e5e", color: "#fff" }} onClick={() => window.location.reload()}>
             Reintentar Carga
@@ -1028,7 +1076,7 @@ export default function Fortaleza2() {
             <li>🏛️ <b style={{ color: "#ffd166" }}>Arcos de Checkpoint:</b> Cada 1000m los arcos bloquean el viento. Úsalos para descansar de forma segura.</li>
           </ul>
 
-          <div style={{ color: "rgba(255,255,255,0.4)", fontSize: "11px", marginBottom: "8px" }}>
+          <div className="f2-controls-hint">
             ⌨️ <b>Teclado PC:</b> D/▶ avanzar · A/◀ defender · W/S o ⬆/⬇ ajustar escudo <br/>
             📱 <b>Pantalla Móvil:</b> Mitad derecha = avanzar · Mitad izquierda (3 divisiones) = defender y escudo
           </div>
@@ -1133,12 +1181,12 @@ export default function Fortaleza2() {
       {/* Pantalla de Victoria */}
       {hud.victory && (
         <div className="f2-screen-overlay f2-victory-screen">
-          <h1 className="f2-victory-title">🏆 ¡Cruzaste la Gran Muralla!</h1>
+          <h1 className="f2-victory-title">🏰 ¡Llegaste al Castillo!</h1>
           <p className="f2-desc">
             El vendaval sopló con toda su fuerza para empujarte atrás, pero tu
-            constancia resistió cada embestida. ¡Eso es la <b className="f2-highlight-sec">PERSEVERANCIA</b>!
+            constancia resistió cada embestida hasta cruzar el puente y entrar a la fortaleza. ¡Eso es la <b className="f2-highlight-sec">PERSEVERANCIA</b>!
           </p>
-          <p className="f2-desc" style={{ fontSize: "13.5px", color: "#a1a1aa" }}>
+          <p className="f2-desc f2-desc-quote">
             <i>"El progreso no radica en correr a ciegas, sino en tener la templanza de detenerse para recuperar fuerzas y defenderse en los momentos de crisis."</i>
           </p>
 
@@ -1161,7 +1209,7 @@ export default function Fortaleza2() {
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: "12px" }}>
+          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", justifyContent: "center" }}>
             <button
               className="f2-btn f2-btn-victory"
               onClick={() => window.location.reload()}
@@ -1169,8 +1217,7 @@ export default function Fortaleza2() {
               🔄 Jugar de Nuevo
             </button>
             <button
-              className="f2-btn"
-              style={{ background: "rgba(255,255,255,0.08)", color: "#fff", border: "1px solid rgba(255,255,255,0.15)" }}
+              className="f2-btn f2-btn-secondary"
               onClick={() => navigate("/fortaleza")}
             >
               🏠 Volver a Fortaleza
@@ -1178,6 +1225,7 @@ export default function Fortaleza2() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

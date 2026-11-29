@@ -91,87 +91,102 @@
 }
 
 .modal-contenedor {
-  padding: 40px;
-  border-radius: 20px;
-  border: 3px solid #e0bc04;
+  padding: 36px 32px;
+  border-radius: 4px;
+  border: 4px solid #e0bc04;
   text-align: center;
   color: white;
-  max-width: 500px;
-  width: 90%;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  max-width: 540px;
+  width: 92%;
+  background-color: #3a240a;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' shape-rendering='crispEdges'%3E%3Crect x='2' y='2' width='2' height='2' fill='%23593812'/%3E%3Crect x='14' y='4' width='2' height='2' fill='%23734a18'/%3E%3Crect x='26' y='2' width='2' height='2' fill='%238c5b1e'/%3E%3Crect x='38' y='6' width='2' height='2' fill='%23593812'/%3E%3Crect x='8' y='12' width='2' height='2' fill='%23e0bc04' fill-opacity='0.28'/%3E%3Crect x='20' y='14' width='2' height='2' fill='%236e4616'/%3E%3Crect x='32' y='12' width='2' height='2' fill='%23b57d2b' fill-opacity='0.4'/%3E%3Crect x='44' y='16' width='2' height='2' fill='%23593812'/%3E%3Crect x='4' y='24' width='2' height='2' fill='%23734a18'/%3E%3Crect x='16' y='22' width='2' height='2' fill='%234d300f'/%3E%3Crect x='28' y='26' width='2' height='2' fill='%23e0bc04' fill-opacity='0.22'/%3E%3Crect x='40' y='24' width='2' height='2' fill='%238c5b1e'/%3E%3Crect x='10' y='34' width='2' height='2' fill='%236e4616'/%3E%3Crect x='22' y='36' width='2' height='2' fill='%23b57d2b' fill-opacity='0.35'/%3E%3Crect x='34' y='34' width='2' height='2' fill='%23593812'/%3E%3Crect x='46' y='38' width='2' height='2' fill='%23734a18'/%3E%3Crect x='2' y='44' width='2' height='2' fill='%23e0bc04' fill-opacity='0.25'/%3E%3Crect x='14' y='42' width='2' height='2' fill='%234d300f'/%3E%3Crect x='26' y='44' width='2' height='2' fill='%23734a18'/%3E%3Crect x='38' y='46' width='2' height='2' fill='%238c5b1e'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, rgba(58, 36, 10, 0.96) 0%, rgba(74, 46, 14, 0.96) 55%, rgba(46, 28, 8, 0.98) 100%);
+  background-size: 64px 64px, 100% 100%;
+  background-repeat: repeat, no-repeat;
+  image-rendering: pixelated;
+  font-family: "Press Start 2P", cursive;
+  box-shadow: 0 0 0 4px #2a1805, 10px 10px 0 rgba(0, 0, 0, 0.85);
   animation: slideIn 0.4s ease;
   max-height: 90vh;
   overflow-y: auto;
+  box-sizing: border-box;
 }
 
 .modal-titulo {
   font-family: "Press Start 2P", cursive;
-  font-size: 24px;
+  font-size: 18px;
+  line-height: 1.5;
   color: #e0bc04;
-  margin-bottom: 20px;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+  margin-bottom: 18px;
+  text-shadow: 3px 3px 0 #000;
 }
 
 .modal-imagen {
-  width: 300px;
-  height: 200px;
+  width: 260px;
+  height: 180px;
   object-fit: contain;
-  margin: 20px 0;
+  margin: 12px 0 18px;
+  image-rendering: pixelated;
   filter: drop-shadow(0 5px 15px rgba(224, 188, 4, 0.4));
 }
 
 .modal-descripcion {
-  font-size: 16px;
-  line-height: 1.8;
-  margin-bottom: 30px;
-  text-align: justify;
-  padding: 0 20px;
-  color: #f0f0f0;
+  font-family: "Press Start 2P", cursive;
+  font-size: 10.5px;
+  line-height: 1.9;
+  margin-bottom: 26px;
+  text-align: left;
+  padding: 0 10px;
+  color: #f8f5ec;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.75);
 }
 
 /* Botones del modal */
 .modal-botones {
   display: flex;
   flex-direction: row;
-  gap: 15px;
+  gap: 16px;
   justify-content: center;
+  align-items: center;
   flex-wrap: wrap;
-  white-space: nowrap;
 }
 
 .modal-boton {
-  padding: 12px 30px;
-  border: none;
-  border-radius: 25px;
+  font-family: "Press Start 2P", cursive;
+  padding: 14px 20px;
+  border: 3px solid #000;
+  border-radius: 4px;
   cursor: pointer;
-  font-weight: bold;
-  font-size: 16px;
+  font-size: 10.5px;
+  line-height: 1.4;
   color: white;
-  transition: all 0.3s ease;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.8);
+  box-shadow: 4px 4px 0 #000;
+  transition: transform 0.15s steps(3), box-shadow 0.15s steps(3), filter 0.15s;
 }
 
 .modal-boton-cerrar {
   background: #6c757d;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
 }
 
 .modal-boton-cerrar:hover {
   background: #5a6268;
-  transform: scale(1.05);
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #000;
 }
 
 .modal-boton-desafio {
   background: linear-gradient(135deg, #f4a261 0%, #e76f51 100%);
-  box-shadow: 0 4px 8px rgba(244, 162, 97, 0.4);
   animation: pulse 2s infinite;
   position: relative;
-  left: 20px;
-  bottom: -25px;
+  top: 25px;
+  left: 40px;
 }
 
 .modal-boton-desafio:hover {
-  transform: scale(1.05);
-  box-shadow: 0 6px 12px rgba(244, 162, 97, 0.6);
+  filter: brightness(1.08);
+  box-shadow: 2px 2px 0 #000;
 }
 
 @keyframes pulse {
@@ -292,13 +307,13 @@
     /* Espacio final */
   }
 
-  /* Modal responsive (se mantiene igual que antes) */
+  /* Modal responsive */
   .modal-contenedor {
-    padding: 20px;
+    padding: 24px 18px;
   }
 
   .modal-titulo {
-    font-size: 16px;
+    font-size: 14px;
   }
 
   .modal-imagen {
@@ -307,8 +322,14 @@
   }
 
   .modal-descripcion {
-    font-size: 14px;
-    padding: 0;
+    font-size: 9.5px;
+    line-height: 1.85;
+    padding: 0 4px;
+  }
+
+  .modal-boton {
+    font-size: 9.5px;
+    padding: 12px 16px;
   }
 }
 
@@ -320,11 +341,5 @@
   .isla-contenedor {
     transform: scale(1);
     margin: 100px auto;
-  }
-
-  .modal-boton-desafio{
-    position: relative;
-    left: 70px;
-    bottom: -20px;
   }
 }

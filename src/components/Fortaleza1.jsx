@@ -3,23 +3,23 @@ import { useNavigate } from "react-router-dom";
 import "../design/fortaleza.css";
 
 // Importar las nuevas imágenes de la Esfera y Fénix
-import fenixParte1Img from "../../textos ideas/juego1_fortaleza/nuevas imágenes/fenix parte 1.png";
-import fenixParte2Img from "../../textos ideas/juego1_fortaleza/nuevas imágenes/fenix parte 2.png";
-import fenixParte3Img from "../../textos ideas/juego1_fortaleza/nuevas imágenes/fenix parte 3.png";
+import fenixParte1Img from "../assets/fortaleza/fenix_parte_1.png";
+import fenixParte2Img from "../assets/fortaleza/fenix_parte_2.png";
+import fenixParte3Img from "../assets/fortaleza/fenix_parte_3.png";
 
-import aveFenix1Img from "../../textos ideas/juego1_fortaleza/nuevas imágenes/ave fenix 1.png";
-import aveFenix2Img from "../../textos ideas/juego1_fortaleza/nuevas imágenes/ave fenix 2.png";
-import aveFenix3Img from "../../textos ideas/juego1_fortaleza/nuevas imágenes/ave fenix 3.png";
-import aveFenix4Img from "../../textos ideas/juego1_fortaleza/nuevas imágenes/ave fenix 4.png";
-import aveFenix5Img from "../../textos ideas/juego1_fortaleza/nuevas imágenes/ave fenix 5.png";
+import aveFenix1Img from "../assets/fortaleza/ave_fenix_1.png";
+import aveFenix2Img from "../assets/fortaleza/ave_fenix_2.png";
+import aveFenix3Img from "../assets/fortaleza/ave_fenix_3.png";
+import aveFenix4Img from "../assets/fortaleza/ave_fenix_4.png";
+import aveFenix5Img from "../assets/fortaleza/ave_fenix_5.png";
 
 // Importar las imágenes de Fondo y Obstáculos
-import fondoParedImg from "../../textos ideas/juego1_fortaleza/nuevas imágenes/fondo pared.png";
-import insecto1Img from "../../textos ideas/juego1_fortaleza/nuevas imágenes/insecto 1.png";
-import insecto2Img from "../../textos ideas/juego1_fortaleza/nuevas imágenes/insecto 2.png";
-import insectoSalta1Img from "../../textos ideas/juego1_fortaleza/nuevas imágenes/insecto salta 1.png";
-import insectoSalta2Img from "../../textos ideas/juego1_fortaleza/nuevas imágenes/insecto salta 2.png";
-import rocaObstaculoImg from "../../textos ideas/juego1_fortaleza/nuevas imágenes/roca obstáculo.png";
+import fondoParedImg from "../assets/fortaleza/fondo_pared.png";
+import insecto1Img from "../assets/fortaleza/insecto_1.png";
+import insecto2Img from "../assets/fortaleza/insecto_2.png";
+import insectoSalta1Img from "../assets/fortaleza/insecto_salta_1.png";
+import insectoSalta2Img from "../assets/fortaleza/insecto_salta_2.png";
+import rocaObstaculoImg from "../assets/fortaleza/roca_obstaculo.png";
 
 /* ============================================================
    CONFIGURACIÓN DEL JUEGO (Reglas de Negocio)
@@ -164,24 +164,37 @@ export default function Fortaleza1() {
 
   /* ---------- Precarga de las Nuevas Imágenes ---------- */
   useEffect(() => {
+    let cancelled = false;
     let loaded = 0;
     const total = 14; // 3 esferas + 5 fénix + 6 otros assets
     const checkLoad = () => {
       loaded++;
-      if (loaded === total) setAssetsLoaded(true);
+      if (!cancelled && loaded >= total) setAssetsLoaded(true);
     };
 
     const loadImg = (src, ref) => {
+      let settled = false;
       const img = new Image();
-      img.src = src;
-      img.onload = () => {
-        ref.current = img;
+      const handleSuccess = () => {
+        if (settled) return;
+        settled = true;
+        if (!cancelled && img.naturalWidth > 0) {
+          ref.current = img;
+        }
         checkLoad();
       };
-      img.onerror = () => {
+      const handleError = () => {
+        if (settled) return;
+        settled = true;
         console.warn("No se pudo cargar la imagen: " + src + ". Usando fallback.");
         checkLoad();
       };
+      img.onload = handleSuccess;
+      img.onerror = handleError;
+      img.src = src;
+      if (img.complete && img.naturalWidth > 0) {
+        handleSuccess();
+      }
     };
 
     // Esferas progresivas
@@ -203,6 +216,10 @@ export default function Fortaleza1() {
     loadImg(insectoSalta1Img, imgInsectoSalta1Ref);
     loadImg(insectoSalta2Img, imgInsectoSalta2Ref);
     loadImg(rocaObstaculoImg, imgRocaObstaculoRef);
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   /* ---------- Estado mutable del juego (NO provoca re-renders) ---------- */
@@ -671,10 +688,10 @@ export default function Fortaleza1() {
       const { W, H } = g;
       const p = g.player;
 
-      // 1. Fondo parallax con la imagen 'fondo pared.png'
+      // 1. Fondo parallax con la imagen 'fondo_pared.png'
       if (imgFondoParedRef.current) {
         const bgH = H * 1.5;
-        const bgY = (g.cameraAlt * 0.18) % bgH;
+        const bgY = ((g.cameraAlt * 0.18) % bgH + bgH) % bgH;
         ctx.drawImage(imgFondoParedRef.current, 0, -bgY, W, bgH);
         ctx.drawImage(imgFondoParedRef.current, 0, bgH - bgY, W, bgH);
       } else {
