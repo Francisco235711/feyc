@@ -1292,22 +1292,22 @@
 
 .tmp-niveles-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: clamp(1rem, 2.4dvw, 1.75rem);
   width: 100%;
-  max-width: 1140px;
-  margin-bottom: 3.5rem;
+  max-width: min(100%, 72rem);
+  margin-bottom: clamp(2rem, 4.5dvh, 3.5rem);
   align-items: stretch;
 }
 
 .tmp-nivel-card {
   background: rgba(255, 255, 255, 0.96);
   border-radius: 4px;
-  padding: 1.6rem 1.4rem;
+  padding: clamp(1.1rem, 2.4dvw, 1.6rem) clamp(1rem, 2dvw, 1.4rem);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
+  gap: clamp(0.65rem, 1.5dvh, 1rem);
   text-align: center;
   cursor: pointer;
   transition: transform 0.2s steps(4), box-shadow 0.2s steps(4), border-color 0.2s;
@@ -1332,7 +1332,7 @@
 }
 
 .tmp-nivel-icono {
-  font-size: 2.6rem;
+  font-size: clamp(2rem, 4dvw, 2.6rem);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1350,16 +1350,16 @@
   font-family: 'Press Start 2P', cursive;
   margin: 0 0 0.85rem 0;
   color: var(--tmp-pri-dark);
-  font-size: 0.86rem;
+  font-size: clamp(0.7rem, 1.4dvw, 0.88rem);
   line-height: 1.55;
 }
 
 .tmp-nivel-info p {
   font-family: 'Press Start 2P', cursive;
-  margin: 0 0 1.4rem 0;
+  margin: 0 0 1.25rem 0;
   color: #475569;
   line-height: 1.8;
-  font-size: 0.65rem;
+  font-size: clamp(0.55rem, 1.1dvw, 0.66rem);
   flex: 1;
 }
 
@@ -1377,7 +1377,7 @@
 
 .tmp-nivel-diff {
   font-family: 'Press Start 2P', cursive;
-  font-size: 0.56rem;
+  font-size: clamp(0.48rem, 0.95dvw, 0.58rem);
   text-transform: uppercase;
   color: var(--tmp-pri-dark);
   background: rgba(79, 70, 229, 0.12);
@@ -1388,21 +1388,14 @@
 
 .tmp-nivel-status {
   font-family: 'Press Start 2P', cursive;
-  font-size: 0.62rem;
+  font-size: clamp(0.52rem, 1.05dvw, 0.64rem);
   color: var(--tmp-text);
-}
-
-@media (max-width: 960px) {
-  .tmp-niveles-grid {
-    grid-template-columns: 1fr;
-    max-width: 520px;
-  }
 }
 
 .tmp-btn-volver {
   font-family: 'Press Start 2P', cursive;
-  font-size: 0.78rem;
-  padding: 1rem 1.8rem;
+  font-size: clamp(0.62rem, 1.3dvw, 0.8rem);
+  padding: clamp(0.75rem, 1.8dvh, 1rem) clamp(1.2rem, 3dvw, 1.85rem);
   background: white;
   color: var(--tmp-pri-dark);
   border: 4px solid #3730A3;
@@ -1418,30 +1411,31 @@
   box-shadow: 2px 2px 0 #3730A3;
 }
 
-/* ════════════ TEMPLANZA 1 ════════════ */
+/* ════════════ TEMPLANZA 1 (FLUÍDO E INTRÍNSECO) ════════════ */
 .tmp1-wrapper {
   display: flex;
-  flex-direction: row;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
   background: #1a1a2e;
-  min-height: 100vh;
-  padding: 20px;
-  font-family: '"Press Start 2P", monospace';
+  min-height: 100dvh;
+  padding: clamp(4rem, 8dvh, 5.2rem) clamp(0.5rem, 2dvw, 1.5rem) clamp(0.75rem, 2dvh, 1.5rem);
+  font-family: 'Press Start 2P', monospace;
   color: #fff;
-  gap: 20px;
+  gap: clamp(0.65rem, 2dvw, 1.25rem);
   box-sizing: border-box;
 }
 
 .tmp1-sidebar {
+  flex: 1 1 min(100%, 15.5rem);
+  max-width: min(100%, 62rem);
   display: flex;
   flex-direction: column;
-  gap: 30px;
+  gap: clamp(0.65rem, 1.8dvh, 1.25rem);
   background: #16213e;
-  padding: 25px;
-  border-radius: 12px;
+  padding: clamp(0.75rem, 2dvw, 1.25rem);
+  border-radius: 8px;
   border: 4px solid #0f3460;
-  min-width: 280px;
   box-sizing: border-box;
 }
 
@@ -1449,23 +1443,24 @@
   background: #e94560;
   color: white;
   border: 2px solid #fff;
-  padding: 10px 15px;
-  border-radius: 8px;
+  padding: clamp(0.45rem, 1dvh, 0.65rem) clamp(0.7rem, 1.6dvw, 1rem);
+  border-radius: 6px;
   font-weight: bold;
   cursor: pointer;
-  font-size: 14px;
-  font-family: inherit;
-  transition: all 0.2s;
+  font-size: clamp(0.55rem, 1.2dvw, 0.8rem);
+  font-family: 'Press Start 2P', monospace;
+  transition: transform 0.2s;
+  white-space: nowrap;
 }
 
 .tmp1-exit-btn:hover {
-  transform: scale(1.05);
+  transform: scale(1.04);
 }
 
 .tmp1-hud-side {
-  display: flex;
-  flex-direction: column;
-  gap: 25px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: clamp(0.45rem, 1.2dvw, 0.85rem);
 }
 
 .tmp1-hud-box {
@@ -1473,166 +1468,234 @@
   flex-direction: column;
   align-items: flex-start;
   background: #0f3460;
-  padding: 15px;
-  border-radius: 8px;
+  padding: clamp(0.5rem, 1.3dvw, 0.85rem);
+  border-radius: 6px;
   border: 2px solid #533483;
 }
 
 .tmp1-hud-label {
-  font-size: 10px;
+  font-size: clamp(0.42rem, 0.9dvw, 0.6rem);
   color: #a8d8ea;
-  margin-bottom: 8px;
-  letter-spacing: 1px;
+  margin-bottom: 6px;
+  letter-spacing: 0.5px;
 }
 
 .tmp1-hud-value {
-  font-size: 22px;
+  font-size: clamp(0.72rem, 1.6dvw, 1.15rem);
   font-weight: bold;
   color: #FFD700;
-  text-shadow: 2px 2px 0px #000;
+  text-shadow: 2px 2px 0 #000;
 }
 
 .tmp1-icons-row {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .tmp1-icon-badge {
-  width: 40px;
-  height: 40px;
+  width: clamp(1.5rem, 3.2dvw, 2.3rem);
+  height: clamp(1.5rem, 3.2dvw, 2.3rem);
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  border-radius: 8px;
+  image-rendering: pixelated;
+  border-radius: 6px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
   border: 2px solid rgba(255, 255, 255, 0.2);
 }
 
 .tmp1-canvas-container {
   position: relative;
-  border: 4px solid #533483;
-  border-radius: 12px;
+  border: clamp(2px, 0.4dvw, 4px) solid #533483;
+  border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-  width: 100%;
-  max-width: 1000px;
+  width: min(100%, calc((100dvh - clamp(7.5rem, 16dvh, 10rem)) * 1000 / 600), 62.5rem);
+  max-height: calc(100dvh - clamp(7.5rem, 16dvh, 10rem));
+  aspect-ratio: 1000 / 600;
+  flex: 1 1 min(100%, 34rem);
+  container-type: inline-size;
 }
 
 .tmp1-canvas {
   display: block;
   background: #000;
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
   width: 100%;
-  height: auto;
-  aspect-ratio: 10 / 6;
+  height: 100%;
+  object-fit: contain;
+  touch-action: none;
 }
 
 .tmp1-action-btn {
   position: absolute;
-  bottom: 20px;
+  bottom: clamp(0.5rem, 2.5cqi, 1.25rem);
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(255, 255, 255, 0.85);
-  border: 4px solid #0f3460;
-  border-radius: 50px;
-  padding: 15px 30px;
-  font-size: 20px;
+  background: rgba(255, 255, 255, 0.88);
+  border: clamp(2px, 0.45cqi, 4px) solid #0f3460;
+  border-radius: 999px;
+  padding: clamp(0.45rem, 1.5cqi, 0.9rem) clamp(0.85rem, 3cqi, 1.85rem);
+  font-size: clamp(0.5rem, 1.8cqi, 1.05rem);
   font-weight: bold;
-  font-family: inherit;
+  font-family: 'Press Start 2P', monospace;
   color: #0f3460;
   cursor: pointer;
   user-select: none;
-  box-shadow: 0 5px 0px #0f3460;
+  touch-action: none;
+  box-shadow: 0 4px 0 #0f3460;
   z-index: 10;
+  max-width: 92%;
   white-space: nowrap;
 }
 
 .tmp1-msg {
   position: absolute;
-  top: 25%;
+  top: 22%;
   width: 100%;
   text-align: center;
-  font-size: 32px;
+  font-size: clamp(0.85rem, 3.2cqi, 2rem);
   color: #FFD700;
-  text-shadow: 3px 3px 0px #000, -1px -1px 0px #000, 1px -1px 0px #000, -1px 1px 0px #000, 1px 1px 0px #000;
+  text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
   animation: popIn 0.3s ease-out forwards;
+  pointer-events: none;
 }
 
 .tmp1-go {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(0, 0, 0, 0.86);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20px;
-  padding: 20px;
+  gap: clamp(0.6rem, 2.2cqi, 1.25rem);
+  padding: clamp(0.75rem, 3cqi, 1.5rem);
   text-align: center;
+  font-size: clamp(0.6rem, 1.8cqi, 1rem);
 }
 
 .tmp1-reintentar-btn {
   background: #44FF44;
   color: #000;
-  border: none;
-  padding: 15px 30px;
-  font-size: 18px;
+  border: 3px solid #0f3460;
+  padding: clamp(0.55rem, 1.6cqi, 0.9rem) clamp(1rem, 3cqi, 1.85rem);
+  font-size: clamp(0.55rem, 1.6cqi, 1rem);
   font-weight: bold;
-  font-family: inherit;
-  border-radius: 8px;
+  font-family: 'Press Start 2P', monospace;
+  border-radius: 6px;
   cursor: pointer;
-  box-shadow: 0 4px 0px #0f3460;
+  box-shadow: 0 4px 0 #0f3460;
 }
 
-/* ════════════ TEMPLANZA 3 ════════════ */
+/* ════════════ TEMPLANZA 3 (FLUÍDO E INTRÍNSECO) ════════════ */
 .tmp3-wrapper {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   background: #1a1a2e;
-  min-height: 100vh;
-  padding: 20px;
-  font-family: '"Press Start 2P", monospace';
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding: clamp(3.8rem, 8dvh, 5rem) clamp(0.5rem, 2dvw, 1.5rem) clamp(0.6rem, 1.8dvh, 1.2rem);
+  gap: clamp(0.45rem, 1.2dvh, 0.9rem);
+  font-family: 'Press Start 2P', monospace;
   color: #fff;
   box-sizing: border-box;
 }
 
+.tmp3-topbar {
+  width: min(100%, 62.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.tmp3-titulo {
+  margin: 0;
+  color: #a8d8ea;
+  font-size: clamp(0.65rem, 1.8dvw, 1.1rem);
+  line-height: 1.4;
+}
+
 .tmp3-canvas-container {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 10 / 5;
-  max-width: 1000px;
+  --tmp3-avail-h: calc(100dvh - clamp(11.5rem, 25dvh, 15rem));
+  width: min(100%, calc(var(--tmp3-avail-h) * 2), 62.5rem);
+  max-height: var(--tmp3-avail-h);
+  aspect-ratio: 1000 / 500;
   margin: 0 auto;
   position: relative;
   user-select: none;
-  border: 4px solid #533483;
-  border-radius: 12px;
+  border: clamp(2px, 0.4dvw, 4px) solid #533483;
+  border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  container-type: inline-size;
+}
+
+.tmp3-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  touch-action: none;
+  cursor: ns-resize;
 }
 
 .tmp3-action-container {
   position: absolute;
   inset: 0;
+  top: 62%;
   display: flex;
-  gap: 20px;
+  gap: clamp(0.5rem, 2cqi, 1.25rem);
   justify-content: center;
   align-items: center;
   z-index: 10;
-  top: 70%;
   flex-wrap: wrap;
-  padding: 10px;
+  padding: 0.5rem;
 }
 
-/* ════════════ FASE: TEMPLANZA 4 (CIMA DE LA CALMA) ════════════ */
+.tmp3-btn-retry,
+.tmp3-btn-menu {
+  padding: clamp(0.5rem, 1.6cqi, 0.9rem) clamp(0.85rem, 2.5cqi, 1.6rem);
+  border: 3px solid #000;
+  border-radius: 6px;
+  font-size: clamp(0.52rem, 1.6cqi, 0.95rem);
+  font-weight: bold;
+  cursor: pointer;
+  font-family: 'Press Start 2P', monospace;
+  box-shadow: 4px 4px 0 #000;
+}
+
+.tmp3-btn-retry { background: #44FF44; color: #000; }
+.tmp3-btn-menu { background: #e94560; color: #fff; }
+
+.tmp3-rules {
+  margin: 0;
+  max-width: min(100%, 52rem);
+  text-align: center;
+  line-height: 1.7;
+  font-size: clamp(0.48rem, 1.1dvw, 0.72rem);
+  color: #cbd5e1;
+}
+
+/* ════════════ FASE: TEMPLANZA 4 (CIMA DE LA CALMA — FLUÍDA E INTRÍNSECA) ════════════ */
 .tmp4-container {
   position: relative;
   width: 100%;
-  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
   overflow: hidden;
   background: linear-gradient(180deg, #1e3a5f 0%, #4a6fa5 50%, #8baed0 100%);
-  color: #4a6fa5;
+  color: #fff;
+  font-family: 'Press Start 2P', monospace;
   user-select: none;
 }
 
@@ -1642,6 +1705,7 @@
   background-position: center bottom;
   background-size: cover;
   background-repeat: no-repeat;
+  image-rendering: pixelated;
 }
 
 .tmp4-background-overlay {
@@ -1652,53 +1716,46 @@
 
 .tmp4-bottom-actions {
   position: absolute;
-  bottom: 20px;
-  left: 20px;
+  bottom: clamp(0.6rem, 2dvh, 1.25rem);
+  left: clamp(0.6rem, 2dvw, 1.25rem);
   z-index: 100;
   display: flex;
-  gap: 10px;
-}
-
-.tmp4-mobile-retry {
-  display: none;
-}
-
-.tmp4-mobile-hide {
-  display: inline-block;
+  gap: 0.6rem;
 }
 
 .tmp4-hud {
   position: absolute;
-  top: 100px;
-  /* <--- AQUÍ PUEDES CAMBIAR LA ALTURA DE LA BARRA (antes 20px) */
+  top: clamp(3.8rem, 8.5dvh, 5.75rem);
   left: 50%;
   transform: translateX(-50%);
-  width: 90%;
-  max-width: 800px;
+  width: min(94dvw, 52rem);
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 20px;
+  gap: clamp(0.45rem, 1.4dvw, 1.2rem);
   z-index: 10;
-  background: rgba(0, 0, 0, 0.6);
-  padding: 12px 20px;
-  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.65);
+  padding: clamp(0.45rem, 1.2dvh, 0.85rem) clamp(0.65rem, 2dvw, 1.25rem);
+  border-radius: 10px;
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  box-sizing: border-box;
 }
 
 .tmp4-hud-item {
-  flex: 1;
-  font-size: 16px;
+  flex: 1 1 8rem;
+  font-size: clamp(0.5rem, 1.2dvw, 0.8rem);
+  line-height: 1.5;
   text-align: center;
 }
 
 .tmp4-wind-bar-container,
 .tmp4-stability-bar {
   position: relative;
-  height: 12px;
+  height: clamp(0.55rem, 1.4dvh, 0.8rem);
   background: rgba(255, 255, 255, 0.2);
   border-radius: 6px;
-  margin-top: 8px;
+  margin-top: 6px;
   overflow: hidden;
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
 }
@@ -1727,19 +1784,19 @@
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
-  padding-bottom: 5vh;
+  padding-bottom: 5dvh;
 }
 
 .tmp4-character-pivot {
+  --monje-size: clamp(7.5rem, 25dvh, 13.5rem);
   position: absolute;
-  bottom: 47vh;
+  bottom: clamp(36dvh, 45dvh, 48dvh);
   left: 50%;
-  width: 200px;
-  height: 200px;
+  width: var(--monje-size);
+  height: var(--monje-size);
   transform-origin: bottom center;
   transition: transform 0.05s linear;
-  margin-left: -100px;
-  /* Centrar pivot */
+  margin-left: calc(var(--monje-size) / -2);
   display: flex;
   justify-content: center;
   align-items: flex-end;
@@ -1749,10 +1806,10 @@
   max-height: 100%;
   max-width: 100%;
   object-fit: contain;
+  image-rendering: pixelated;
   filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.5));
 }
 
-/* Partículas de Viento */
 .tmp4-wind-particles {
   position: absolute;
   inset: 0;
@@ -1770,17 +1827,8 @@
   opacity: 0;
 }
 
-.tmp4-wind-particles.calm .tmp4-particle {
-  animation: windCalm linear infinite;
-  width: 30px;
-}
-
-.tmp4-wind-particles.gust .tmp4-particle {
-  animation: windGust linear infinite;
-  width: 80px;
-  background: rgba(255, 255, 255, 0.6);
-}
-
+.tmp4-wind-particles.calm .tmp4-particle { animation: windCalm linear infinite; width: 30px; }
+.tmp4-wind-particles.gust .tmp4-particle { animation: windGust linear infinite; width: 80px; background: rgba(255, 255, 255, 0.6); }
 .tmp4-wind-particles.whirlwind .tmp4-particle {
   animation: windWhirlwind linear infinite;
   width: 20px;
@@ -1791,106 +1839,71 @@
 }
 
 @keyframes windCalm {
-  0% {
-    transform: translateX(50vw) translateY(0);
-    opacity: 0;
-  }
-
-  10% {
-    opacity: 0.5;
-  }
-
-  90% {
-    opacity: 0.5;
-  }
-
-  100% {
-    transform: translateX(-50vw) translateY(5vh);
-    opacity: 0;
-  }
+  0% { transform: translateX(50vw) translateY(0); opacity: 0; }
+  10%, 90% { opacity: 0.5; }
+  100% { transform: translateX(-50vw) translateY(5vh); opacity: 0; }
 }
-
 @keyframes windGust {
-  0% {
-    transform: translateX(-50vw) translateY(0);
-    opacity: 0;
-  }
-
-  10% {
-    opacity: 0.8;
-  }
-
-  90% {
-    opacity: 0.8;
-  }
-
-  100% {
-    transform: translateX(50vw) translateY(-5vh);
-    opacity: 0;
-  }
+  0% { transform: translateX(-50vw) translateY(0); opacity: 0; }
+  10%, 90% { opacity: 0.8; }
+  100% { transform: translateX(50vw) translateY(-5vh); opacity: 0; }
 }
-
 @keyframes windWhirlwind {
-  0% {
-    transform: translateX(10vw) translateY(50vh) rotate(0deg);
-    opacity: 0;
-  }
-
-  20% {
-    opacity: 0.6;
-  }
-
-  80% {
-    opacity: 0.6;
-  }
-
-  100% {
-    transform: translateX(-10vw) translateY(-50vh) rotate(720deg);
-    opacity: 0;
-  }
+  0% { transform: translateX(10vw) translateY(50vh) rotate(0deg); opacity: 0; }
+  20%, 80% { opacity: 0.6; }
+  100% { transform: translateX(-10vw) translateY(-50vh) rotate(720deg); opacity: 0; }
 }
 
 .tmp4-instructions {
   position: absolute;
-  bottom: 30px;
+  bottom: clamp(1rem, 3.5dvh, 2rem);
   left: 50%;
   transform: translateX(-50%);
   background: rgba(0, 0, 0, 0.7);
-  padding: 10px 20px;
+  padding: clamp(0.45rem, 1.2dvh, 0.7rem) clamp(0.75rem, 2dvw, 1.25rem);
   border-radius: 8px;
-  font-size: 16px;
+  font-size: clamp(0.5rem, 1.15dvw, 0.72rem);
+  line-height: 1.6;
   z-index: 10;
   text-align: center;
-  width: 90%;
-  max-width: 500px;
+  width: min(88dvw, 34rem);
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
+/* Controles táctiles adaptativos (pointer: coarse o toque detectado) */
 .tmp4-touch-controls {
   display: none;
   position: absolute;
-  bottom: 100px;
+  bottom: clamp(3.8rem, 11dvh, 6.2rem);
   left: 50%;
   transform: translateX(-50%);
-  width: 90%;
-  max-width: 400px;
+  width: min(90dvw, 28rem);
   justify-content: space-between;
   z-index: 100;
+  pointer-events: none;
 }
 
+@media (pointer: coarse), (hover: none) {
+  .tmp4-touch-controls { display: flex; }
+  .tmp4-instructions { display: none; }
+}
+
+.tmp4-container[data-touch="true"] .tmp4-touch-controls { display: flex; }
+
 .tmp4-touch-btn {
-  width: 80px;
-  height: 80px;
+  pointer-events: auto;
+  width: clamp(3.6rem, 14dvw, 5.2rem);
+  height: clamp(3.6rem, 14dvw, 5.2rem);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-  border: 2px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.22);
+  border: 2px solid rgba(255, 255, 255, 0.55);
   color: white;
-  font-size: 32px;
+  font-size: clamp(1.25rem, 4dvw, 2rem);
   display: flex;
   align-items: center;
   justify-content: center;
   user-select: none;
-  touch-action: manipulation;
+  touch-action: none;
   backdrop-filter: blur(4px);
 }
 
@@ -1898,7 +1911,7 @@
   background: rgba(255, 255, 255, 0.5);
 }
 
-/* Pantalla de Victoria (Pixel Art) */
+/* Pantalla de Victoria / Derrota (Pixel Art Fluido) */
 .tmp4-win-screen {
   position: fixed;
   inset: 0;
@@ -1906,42 +1919,47 @@
   display: flex;
   justify-content: center;
   align-items: center;
+  padding: clamp(0.75rem, 3dvw, 1.5rem);
   z-index: 200;
-  font-family: 'Courier New', Courier, monospace;
-  /* Fuente retro por defecto si no hay fuente pixel art */
+  font-family: 'Press Start 2P', monospace;
   image-rendering: pixelated;
+  box-sizing: border-box;
 }
 
 .tmp4-win-content {
-  background: rgba(255, 255, 255, 0.85);
-  padding: 40px 60px;
-  border: 8px solid #8baed0;
-  box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.2);
+  background: rgba(255, 255, 255, 0.9);
+  padding: clamp(1.25rem, 4dvw, 2.75rem) clamp(1rem, 4.5dvw, 3.5rem);
+  border: clamp(4px, 0.7dvw, 8px) solid #8baed0;
+  box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.22);
   text-align: center;
-  max-width: 90%;
+  width: min(94dvw, 38rem);
+  max-height: 90dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 
-.tmp4-win-title {
+.tmp4-win-title,
+.tmp4-lose-title {
   color: #4a6fa5;
-  font-size: 32px;
-  font-weight: 900;
+  font-size: clamp(0.9rem, 2.5dvw, 1.65rem);
+  line-height: 1.5;
   text-transform: uppercase;
-  letter-spacing: 2px;
-  margin-bottom: 20px;
+  margin: 0 0 clamp(0.75rem, 2dvh, 1.25rem);
   text-shadow: 3px 3px 0 #fff;
 }
 
-.tmp4-win-subtitle {
-  color: #555;
-  font-size: 18px;
-  font-weight: bold;
-  margin-bottom: 40px;
+.tmp4-win-subtitle,
+.tmp4-lose-subtitle {
+  color: #475569;
+  font-size: clamp(0.6rem, 1.35dvw, 0.88rem);
+  line-height: 1.8;
+  margin: 0 0 clamp(1.25rem, 3dvh, 2rem);
 }
 
 .tmp4-win-buttons {
   display: flex;
   justify-content: center;
-  gap: 20px;
+  gap: clamp(0.6rem, 2dvw, 1.25rem);
   flex-wrap: wrap;
 }
 
@@ -1949,204 +1967,21 @@
   background: #fff;
   color: #4a6fa5;
   border: 4px solid #4a6fa5;
-  padding: 15px 30px;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 18px;
-  font-weight: 900;
+  padding: clamp(0.65rem, 1.6dvh, 0.95rem) clamp(1rem, 2.6dvw, 1.85rem);
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(0.58rem, 1.3dvw, 0.85rem);
   text-transform: uppercase;
   cursor: pointer;
   box-shadow: 4px 4px 0 #8baed0;
-  transition: all 0.1s ease;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
 .tmp4-win-btn:hover {
-  transform: translateY(2px) translateX(2px);
+  transform: translate(2px, 2px);
   box-shadow: 2px 2px 0 #8baed0;
 }
 
 .tmp4-win-btn:active {
-  transform: translateY(4px) translateX(4px);
+  transform: translate(4px, 4px);
   box-shadow: 0 0 0 transparent;
-}
-
-/* ════════════ RESPONSIVE ════════════ */
-@media (max-width: 768px) {
-  .tmp-fase {
-    padding: 1rem;
-  }
-
-  .tmp-hud {
-    flex-wrap: wrap;
-    gap: 1rem;
-  }
-
-  .tmp-progreso-global {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .tmp-progreso-texto {
-    text-align: center;
-  }
-
-  .tmp-ad-popup {
-    width: 200px;
-  }
-
-  .tmp-menu-titulo {
-    font-size: 1.25rem;
-  }
-
-  .tmp-menu-subtitulo {
-    font-size: 0.68rem;
-  }
-
-  .tmp-niveles-grid {
-    grid-template-columns: 1fr;
-  }
-
-  /* Templanza 1 Responsive */
-  .tmp1-wrapper {
-    flex-direction: column;
-    padding: 10px;
-  }
-
-  .tmp1-sidebar {
-    width: 100%;
-    min-width: unset;
-    height: auto;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 15px;
-    padding: 15px;
-  }
-
-  .tmp1-hud-side {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
-    width: 100%;
-  }
-
-  .tmp1-hud-box {
-    padding: 10px;
-    flex: 1 1 calc(50% - 10px);
-    align-items: center;
-    text-align: center;
-  }
-
-  .tmp1-action-btn {
-    padding: 10px 20px;
-    font-size: 12px;
-    bottom: 10px;
-    width: 90%;
-    max-width: 300px;
-  }
-
-  .tmp1-msg {
-    font-size: 20px;
-  }
-
-  /* Templanza 2 Responsive */
-  .tmp-aventura-layout {
-    flex-direction: column-reverse;
-  }
-
-  .tmp-hud-lateral {
-    width: 100%;
-    padding: 0.5rem;
-    gap: 0.5rem;
-    border-radius: 8px;
-  }
-
-  .tmp-hud-item {
-    flex: 1 1 20%;
-  }
-
-  .tmp-hud-label {
-    font-size: 0.6rem;
-  }
-
-  .tmp-hud-value {
-    font-size: 0.9rem;
-  }
-
-  .tmp-resultado-castillo {
-    transform: scale(0.8);
-  }
-
-  /* Templanza 3 Responsive */
-  .tmp3-wrapper {
-    padding: 10px;
-  }
-
-  .tmp3-canvas-container {
-    aspect-ratio: 10 / 5;
-  }
-
-  .tmp3-action-container {
-    top: 50%;
-  }
-
-  /* Templanza 4 Responsive */
-  .tmp4-hud {
-    flex-direction: row;
-    gap: 5px;
-    padding: 8px;
-    top: 60px;
-  }
-
-  .tmp4-hud-item {
-    font-size: 10px;
-  }
-
-  .tmp4-touch-controls {
-    display: flex;
-  }
-
-  .tmp4-instructions {
-    display: none;
-  }
-
-  /* Templanza 4 - Pantalla de Victoria Mobile */
-  .tmp4-win-content {
-    padding: 20px 15px;
-    border-width: 4px;
-    width: 95%;
-  }
-
-  .tmp4-win-title {
-    font-size: 20px;
-    margin-bottom: 10px;
-    letter-spacing: 1px;
-    text-shadow: 2px 2px 0 #fff;
-  }
-
-  .tmp4-win-subtitle {
-    font-size: 14px;
-    margin-bottom: 25px;
-  }
-
-  .tmp4-win-buttons {
-    flex-direction: row;
-    justify-content: center;
-    gap: 10px;
-  }
-
-  .tmp4-win-btn {
-    padding: 10px 15px;
-    font-size: 12px;
-    width: auto;
-    flex: 1;
-  }
-
-  .tmp4-mobile-retry {
-    display: inline-block;
-  }
-
-  .tmp4-mobile-hide {
-    display: none !important;
-  }
 }

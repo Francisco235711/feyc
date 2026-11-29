@@ -289,8 +289,16 @@ export default function Templanza4() {
   const windPercent = (windForce / PHYSICS_CONFIG.MAX_WIND) * 100;
   const windPatternName = pattern === 'calm' ? 'Calmo' : pattern === 'gust' ? 'Ráfaga' : 'Torbellino';
 
+  const [touchDetected, setTouchDetected] = useState(false);
+
   return (
-    <div className="tmp4-container">
+    <div
+      className="tmp4-container"
+      data-touch={touchDetected ? "true" : "false"}
+      onPointerDown={(e) => {
+        if (e.pointerType === "touch") setTouchDetected(true);
+      }}
+    >
       <div className="tmp4-bottom-actions">
         <button className="tmp1-exit-btn" onClick={() => navigate('/templanza')}>
           ← Salir

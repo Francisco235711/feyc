@@ -13,9 +13,9 @@
   --ft-radius: 12px;
 }
 
-/* ════════════ MENÚ DE SELECCIÓN DE NIVELES ════════════ */
+/* ════════════ MENÚ DE SELECCIÓN DE NIVELES (DISEÑO FLUIDO) ════════════ */
 .fort-menu-container {
-  padding: 6.5rem 2rem 4rem;
+  padding: clamp(4.5rem, 10dvh, 6.5rem) clamp(1rem, 4dvw, 2.5rem) clamp(2.5rem, 6dvh, 4rem);
   text-align: center;
   background-color: #090b16;
   background-image:
@@ -24,7 +24,8 @@
   background-size: 64px 64px, 100% 100%;
   background-repeat: repeat, no-repeat;
   image-rendering: pixelated;
-  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -34,22 +35,22 @@
 }
 
 .fort-menu-header {
-  margin-bottom: 3rem;
-  max-width: 840px;
+  margin-bottom: clamp(1.5rem, 4.5dvh, 3rem);
+  width: min(100%, 52.5rem);
 }
 
 .fort-menu-titulo {
   font-family: 'Press Start 2P', monospace;
-  font-size: clamp(1.3rem, 3vw, 2rem);
+  font-size: clamp(1rem, 2.8dvw, 2rem);
   line-height: 1.5;
   color: var(--ft-text-light);
-  margin-bottom: 1rem;
+  margin: 0 0 clamp(0.65rem, 1.8dvh, 1rem);
   text-shadow: 4px 4px 0 #000;
 }
 
 .fort-menu-subtitulo {
   font-family: 'Press Start 2P', monospace;
-  font-size: 0.74rem;
+  font-size: clamp(0.56rem, 1.35dvw, 0.76rem);
   line-height: 1.85;
   color: #cbd5e1;
   margin: 0 auto;
@@ -57,26 +58,25 @@
 
 .fort-niveles-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.75rem;
-  width: 100%;
-  max-width: 1140px;
-  margin-bottom: 3.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+  gap: clamp(1rem, 2.4dvw, 1.75rem);
+  width: min(100%, 71.25rem);
+  margin-bottom: clamp(1.75rem, 5dvh, 3.5rem);
   align-items: stretch;
 }
 
 .fort-nivel-card {
   background: rgba(21, 24, 43, 0.94);
   border-radius: 4px;
-  padding: 1.6rem 1.4rem;
+  padding: clamp(1.1rem, 2.6dvw, 1.65rem) clamp(0.95rem, 2.2dvw, 1.45rem);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
+  gap: clamp(0.65rem, 1.5dvh, 1rem);
   text-align: center;
   cursor: pointer;
   transition: transform 0.2s steps(4), box-shadow 0.2s steps(4), border-color 0.2s;
-  border: 4px solid #2e3459;
+  border: clamp(3px, 0.4dvw, 4px) solid #2e3459;
   box-shadow: 6px 6px 0 #000;
   position: relative;
   overflow: hidden;
@@ -85,10 +85,17 @@
   box-sizing: border-box;
 }
 
-.fort-nivel-card:hover:not(.bloqueado) {
-  transform: translate(-2px, -4px);
-  border-color: var(--ft-pri);
-  box-shadow: 10px 10px 0 rgba(255, 123, 0, 0.5);
+@media (hover: hover) {
+  .fort-nivel-card:hover:not(.bloqueado) {
+    transform: translate(-2px, -4px);
+    border-color: var(--ft-pri);
+    box-shadow: 10px 10px 0 rgba(255, 123, 0, 0.5);
+  }
+}
+
+.fort-nivel-card:active:not(.bloqueado) {
+  transform: translate(2px, 2px);
+  box-shadow: 3px 3px 0 #000;
 }
 
 .fort-nivel-card.bloqueado {
@@ -98,7 +105,7 @@
 }
 
 .fort-nivel-icono {
-  font-size: 2.6rem;
+  font-size: clamp(2rem, 4.2dvw, 2.7rem);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -114,19 +121,19 @@
 
 .fort-nivel-info h3 {
   font-family: 'Press Start 2P', monospace;
-  font-size: 0.84rem;
+  font-size: clamp(0.68rem, 1.45dvw, 0.86rem);
   line-height: 1.55;
   margin-top: 0;
-  margin-bottom: 0.85rem;
+  margin-bottom: clamp(0.55rem, 1.2dvh, 0.85rem);
   color: var(--ft-text-light);
 }
 
 .fort-nivel-info p {
   font-family: 'Press Start 2P', monospace;
-  font-size: 0.64rem;
+  font-size: clamp(0.54rem, 1.15dvw, 0.66rem);
   line-height: 1.8;
   color: #cbd5e1;
-  margin-bottom: 1.4rem;
+  margin-bottom: clamp(0.9rem, 2dvh, 1.4rem);
   flex: 1;
 }
 
@@ -136,7 +143,7 @@
   align-items: center;
   gap: 0.65rem;
   flex-wrap: wrap;
-  font-size: 0.6rem;
+  font-size: clamp(0.5rem, 1dvw, 0.62rem);
   width: 100%;
   margin-top: auto;
   padding-top: 0.85rem;
@@ -145,7 +152,7 @@
 
 .fort-nivel-diff {
   font-family: 'Press Start 2P', monospace;
-  font-size: 0.56rem;
+  font-size: clamp(0.48rem, 0.95dvw, 0.58rem);
   color: var(--ft-text-light);
   background: rgba(255, 209, 102, 0.1);
   border: 2px solid rgba(255, 209, 102, 0.4);
@@ -155,89 +162,151 @@
 
 .fort-nivel-status {
   font-family: 'Press Start 2P', monospace;
-  font-size: 0.6rem;
+  font-size: clamp(0.5rem, 1dvw, 0.62rem);
 }
 
 .fort-btn-volver {
   font-family: 'Press Start 2P', monospace;
-  padding: 1rem 1.8rem;
-  font-size: 0.78rem;
+  padding: clamp(0.7rem, 1.6dvh, 1rem) clamp(1.1rem, 2.8dvw, 1.8rem);
+  font-size: clamp(0.58rem, 1.3dvw, 0.78rem);
   background-color: var(--ft-card);
   color: var(--ft-text);
-  border: 4px solid #3f4770;
+  border: clamp(3px, 0.4dvw, 4px) solid #3f4770;
   border-radius: 4px;
   cursor: pointer;
   transition: transform 0.15s steps(3), box-shadow 0.15s steps(3), border-color 0.15s;
   box-shadow: 4px 4px 0 #000;
 }
 
-.fort-btn-volver:hover {
-  background-color: #1e223a;
-  border-color: var(--ft-pri);
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0 #000;
-}
-
-@media (max-width: 960px) {
-  .fort-niveles-grid {
-    grid-template-columns: 1fr;
-    max-width: 520px;
+@media (hover: hover) {
+  .fort-btn-volver:hover {
+    background-color: #1e223a;
+    border-color: var(--ft-pri);
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 #000;
   }
 }
 
-@media (max-width: 640px) {
-  .fort-menu-titulo {
-    font-size: 1.2rem;
-  }
+/* ════════════ JUEGO 1: EL ASCENSO DEL FÉNIX (FLUID & INTRINSIC) ════════════ */
+.fenix-page {
+  --ft1-pad-top: clamp(3.6rem, 8dvh, 5.1rem);
+  --ft1-pad-x: clamp(0.45rem, 2dvw, 1.5rem);
+  --ft1-pad-bottom: clamp(0.45rem, 1.8dvh, 1.25rem);
+  --ft1-avail-h: calc(100dvh - var(--ft1-pad-top) - var(--ft1-pad-bottom));
 
-  .fort-menu-subtitulo {
-    font-size: 0.65rem;
-  }
+  min-height: 100dvh;
+  max-height: 100dvh;
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--ft1-pad-top) var(--ft1-pad-x) var(--ft1-pad-bottom);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: #090b16;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' shape-rendering='crispEdges'%3E%3Crect x='2' y='2' width='2' height='2' fill='%23181e3b'/%3E%3Crect x='14' y='4' width='2' height='2' fill='%23232a52'/%3E%3Crect x='26' y='2' width='2' height='2' fill='%232f213d'/%3E%3Crect x='38' y='6' width='2' height='2' fill='%23181e3b'/%3E%3Crect x='8' y='12' width='2' height='2' fill='%23ff7b00' fill-opacity='0.32'/%3E%3Crect x='20' y='14' width='2' height='2' fill='%23252c54'/%3E%3Crect x='32' y='12' width='2' height='2' fill='%23ffd166' fill-opacity='0.24'/%3E%3Crect x='44' y='16' width='2' height='2' fill='%231d2342'/%3E%3Crect x='4' y='24' width='2' height='2' fill='%232d1f3a'/%3E%3Crect x='16' y='22' width='2' height='2' fill='%23181e3b'/%3E%3Crect x='28' y='26' width='2' height='2' fill='%23b45309' fill-opacity='0.38'/%3E%3Crect x='40' y='24' width='2' height='2' fill='%23252c54'/%3E%3Crect x='10' y='34' width='2' height='2' fill='%23232a52'/%3E%3Crect x='22' y='36' width='2' height='2' fill='%233ddc84' fill-opacity='0.2'/%3E%3Crect x='34' y='34' width='2' height='2' fill='%23181e3b'/%3E%3Crect x='46' y='38' width='2' height='2' fill='%23ff7b00' fill-opacity='0.28'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #090b16 0%, #101326 55%, #161124 100%);
+  background-size: 64px 64px, 100% 100%;
+  background-repeat: repeat, no-repeat;
+  image-rendering: pixelated;
 }
 
-/* ════════════ JUEGO 1: EL ASCENSO DEL FÉNIX ════════════ */
 .fenix-container {
   position: relative;
-  width: 100%;
-  height: 100dvh;
-  max-width: 520px;
+  width: min(100%, calc(var(--ft1-avail-h) * 450 / 800));
+  max-width: 100%;
+  max-height: var(--ft1-avail-h);
+  aspect-ratio: 450 / 800;
   margin: 0 auto;
   overflow: hidden;
   background: var(--ft-bg);
+  border: clamp(2px, 0.4dvw, 4px) solid #2e3459;
+  border-radius: 4px;
+  box-shadow: clamp(4px, 0.8dvw, 8px) clamp(4px, 0.8dvw, 8px) 0 #000;
   touch-action: none;
   user-select: none;
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Press Start 2P', monospace;
   color: var(--ft-text);
+  container-type: inline-size;
+  box-sizing: border-box;
+}
+
+.fenix-container button {
+  font-family: 'Press Start 2P', monospace;
 }
 
 .fenix-canvas {
   display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
   touch-action: none;
+}
+
+.fenix-exit-btn {
+  position: absolute;
+  top: 1.5%;
+  left: 2.5%;
+  padding: clamp(0.28rem, 1.4cqi, 0.45rem) clamp(0.45rem, 2.2cqi, 0.7rem);
+  font-size: clamp(0.42rem, 2cqi, 0.58rem);
+  line-height: 1.2;
+  border-radius: 4px;
+  background: rgba(14, 17, 36, 0.9);
+  color: var(--ft-text-light);
+  border: 2px solid #2e3459;
+  box-shadow: 2px 2px 0 #000;
+  cursor: pointer;
+  z-index: 20;
+  transition: transform 0.12s steps(2), border-color 0.12s;
+}
+
+@media (hover: hover) {
+  .fenix-exit-btn:hover {
+    border-color: var(--ft-pri);
+    transform: translate(1px, 1px);
+  }
 }
 
 .fenix-hud-top {
   position: absolute;
-  top: 10px;
-  left: 12px;
-  right: 12px;
+  top: 7%;
+  left: 2.5%;
+  right: 2.5%;
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
+  gap: 2cqi;
+  padding: clamp(0.3rem, 1.5cqi, 0.55rem) clamp(0.4rem, 2cqi, 0.7rem);
+  background: rgba(11, 13, 26, 0.82);
+  border: 2px solid #2e3459;
+  border-radius: 4px;
   color: var(--ft-text-light);
-  font-size: 13px;
+  font-size: clamp(0.36rem, 1.95cqi, 0.56rem);
+  line-height: 1.75;
   pointer-events: none;
-  text-shadow: 0 1px 4px #000;
+  text-shadow: 2px 2px 0 #000;
+  z-index: 6;
+}
+
+.fenix-hud-right {
+  text-align: right;
 }
 
 .fenix-res-bar {
   position: absolute;
-  top: 54px;
-  left: 10%;
-  width: 80%;
-  height: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
+  top: 15.8%;
+  left: 8%;
+  width: 84%;
+  height: clamp(6px, 1.8cqi, 10px);
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 3px;
   overflow: hidden;
   pointer-events: none;
+  z-index: 6;
 }
 
 .fenix-res-bar-fill {
@@ -248,18 +317,18 @@
 
 .fenix-res-indicator {
   position: absolute;
-  top: 70px;
+  top: 18.5%;
   width: 100%;
   text-align: center;
-  font-weight: 800;
-  font-size: 20px;
-  letter-spacing: 1px;
+  font-size: clamp(0.52rem, 3.2cqi, 0.9rem);
+  letter-spacing: 0.04em;
   color: var(--ft-sec);
   pointer-events: none;
-  text-shadow: 0 0 12px var(--ft-text-light), 0 0 24px var(--ft-pri);
+  text-shadow: 2px 2px 0 #000, 0 0 12px var(--ft-pri);
   animation: fenixBlink 0.15s steps(2) infinite;
   opacity: 0;
   transition: opacity 0.1s;
+  z-index: 7;
 }
 
 .fenix-res-indicator.visible {
@@ -268,244 +337,279 @@
 
 .fenix-message {
   position: absolute;
-  top: 24%;
-  width: 100%;
+  top: 24.5%;
+  left: 4%;
+  right: 4%;
   text-align: center;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: clamp(0.42rem, 2.2cqi, 0.62rem);
+  line-height: 1.65;
   pointer-events: none;
-  text-shadow: 0 1px 6px #000;
-  padding: 0 20px;
+  text-shadow: 2px 2px 0 #000;
+  padding: clamp(0.3rem, 1.4cqi, 0.55rem) clamp(0.45rem, 2cqi, 0.75rem);
+  background: rgba(11, 13, 26, 0.85);
+  border: 2px solid rgba(255, 209, 102, 0.35);
+  border-radius: 4px;
   box-sizing: border-box;
+  z-index: 7;
+}
+
+.fenix-message-spider {
+  top: 35%;
+  color: #ff9e9e;
+  border-color: rgba(255, 94, 94, 0.6);
+}
+
+/* Capa de controles táctiles adaptativos (ocultos en PC, visibles en táctil) */
+.fenix-touch-layer {
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  bottom: 3.5%;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2.5cqi;
+  pointer-events: none;
+  z-index: 12;
+}
+
+@media (pointer: coarse), (hover: none) {
+  .fenix-touch-layer {
+    display: flex;
+  }
+
+  .fenix-tap-hint {
+    display: none;
+  }
+}
+
+.fenix-page[data-touch="true"] .fenix-touch-layer {
+  display: flex;
 }
 
 .fenix-btn-lateral {
-  position: absolute;
-  bottom: 90px;
-  width: 64px;
-  height: 64px;
+  pointer-events: auto;
+  width: clamp(2.6rem, 15cqi, 4rem);
+  height: clamp(2.6rem, 15cqi, 4rem);
   border-radius: 50%;
-  background: rgba(255, 209, 102, 0.12);
-  border: 2px solid rgba(255, 209, 102, 0.4);
+  background: rgba(14, 17, 36, 0.58);
+  border: 2px solid rgba(255, 209, 102, 0.55);
   color: var(--ft-text-light);
-  font-size: 26px;
+  font-size: clamp(0.75rem, 4.5cqi, 1.25rem);
   touch-action: none;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  padding: 0;
 }
 
-.fenix-btn-lateral.left {
-  left: 12px;
+.fenix-btn-impulse {
+  pointer-events: auto;
+  padding: clamp(0.5rem, 2.6cqi, 0.85rem) clamp(0.65rem, 3.2cqi, 1.1rem);
+  border-radius: 999px;
+  background: rgba(255, 123, 0, 0.34);
+  border: 2px solid rgba(255, 209, 102, 0.65);
+  color: #fff6d5;
+  font-size: clamp(0.42rem, 2.2cqi, 0.62rem);
+  touch-action: none;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
 }
 
-.fenix-btn-lateral.right {
-  right: 12px;
+.fenix-btn-lateral:active,
+.fenix-btn-impulse:active {
+  transform: scale(0.94);
+  background: rgba(255, 209, 102, 0.35);
 }
 
 .fenix-save-btn {
   position: absolute;
-  bottom: 170px;
+  bottom: 18%;
   left: 50%;
   transform: translateX(-50%);
-  padding: 10px 22px;
-  border-radius: 24px;
-  font-weight: 700;
+  padding: clamp(0.45rem, 2cqi, 0.65rem) clamp(0.75rem, 3.4cqi, 1.2rem);
+  border-radius: 4px;
   background: var(--ft-sec);
   color: #08130c;
-  border: none;
-  font-size: 14px;
+  border: 3px solid #fff;
+  font-size: clamp(0.44rem, 2.2cqi, 0.62rem);
   cursor: pointer;
-  box-shadow: 0 4px 10px rgba(61, 220, 132, 0.4);
+  box-shadow: 3px 3px 0 #000;
+  white-space: nowrap;
+  z-index: 13;
 }
 
 .fenix-tap-hint {
   position: absolute;
-  bottom: 14px;
-  width: 100%;
+  bottom: 1.8%;
+  left: 3%;
+  right: 3%;
   text-align: center;
-  color: rgba(255, 255, 255, 0.35);
-  font-size: 11px;
+  color: rgba(255, 255, 255, 0.52);
+  font-size: clamp(0.34rem, 1.7cqi, 0.48rem);
+  line-height: 1.65;
   pointer-events: none;
+  text-shadow: 1px 1px 0 #000;
+  z-index: 6;
 }
 
-.fenix-start-screen {
+/* Pantallas de inicio y victoria dentro del contenedor proporcional */
+.fenix-start-screen,
+.fenix-win-screen {
   position: absolute;
   inset: 0;
-  background: rgba(11, 13, 26, 0.96);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   color: #eee;
   text-align: center;
-  padding: 24px;
-  gap: 14px;
-  z-index: 10;
+  padding: clamp(0.85rem, 4.5cqi, 1.6rem);
+  gap: clamp(0.55rem, 2.6cqi, 1rem);
+  z-index: 25;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.fenix-start-screen {
+  background: rgba(11, 13, 26, 0.96);
+}
+
+.fenix-win-screen {
+  background: radial-gradient(circle, rgba(16, 220, 132, 0.22) 0%, rgba(11, 13, 26, 0.98) 75%);
+  animation: fenixFadeIn 0.6s ease-out;
+}
+
+.fenix-start-title,
+.fenix-win-title {
+  font-family: 'Press Start 2P', monospace;
+  margin: 0;
+  font-size: clamp(0.74rem, 4.2cqi, 1.15rem);
+  line-height: 1.5;
+  text-shadow: 3px 3px 0 #000;
 }
 
 .fenix-start-title {
-  font-family: 'Press Start 2P', monospace;
   color: var(--ft-text-light);
-  margin: 0;
-  font-size: 1.3rem;
-  text-shadow: 0 0 10px rgba(255, 209, 102, 0.3);
-  line-height: 1.4;
 }
 
-.fenix-start-p {
-  max-width: 340px;
-  line-height: 1.5;
-  font-size: 14px;
+.fenix-win-title {
+  color: var(--ft-sec);
+}
+
+.fenix-start-p,
+.fenix-win-p {
+  max-width: 92%;
+  line-height: 1.75;
+  font-size: clamp(0.46rem, 2.4cqi, 0.64rem);
+  color: #e5e7eb;
+  margin: 0;
+}
+
+.fenix-start-sub {
+  max-width: 90%;
+  line-height: 1.7;
+  font-size: clamp(0.42rem, 2.1cqi, 0.56rem);
+  color: #9ca3af;
+  margin: 0;
+}
+
+.fenix-start-btn,
+.fenix-win-btn {
+  padding: clamp(0.55rem, 2.8cqi, 0.9rem) clamp(0.9rem, 4.5cqi, 1.5rem);
+  font-size: clamp(0.5rem, 2.6cqi, 0.72rem);
+  line-height: 1.4;
+  border-radius: 4px;
+  border: 3px solid #fff;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 #000;
+  transition: transform 0.15s steps(3), box-shadow 0.15s steps(3);
 }
 
 .fenix-start-btn {
-  padding: 14px 40px;
-  font-size: 18px;
-  font-weight: 800;
-  border-radius: 30px;
   background: linear-gradient(135deg, var(--ft-pri), var(--ft-text-light));
-  border: none;
   color: #1a1226;
-  cursor: pointer;
-  box-shadow: 0 4px 15px rgba(255, 123, 0, 0.4);
-  transition: transform 0.2s ease;
 }
 
-.fenix-start-btn:hover {
-  transform: scale(1.05);
+.fenix-start-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
-.fenix-gyro-btn {
-  padding: 8px 20px;
-  font-size: 13px;
-  border-radius: 20px;
-  background: transparent;
-  border: 1px solid #7ec8ff;
+.fenix-win-btn {
+  background: linear-gradient(135deg, var(--ft-sec), #8affc1);
+  color: #08130c;
+}
+
+@media (hover: hover) {
+  .fenix-start-btn:hover:not(:disabled),
+  .fenix-win-btn:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 #000;
+  }
+}
+
+.fenix-gyro-btn,
+.fenix-win-btn-secondary {
+  padding: clamp(0.4rem, 2cqi, 0.6rem) clamp(0.75rem, 3.6cqi, 1.15rem);
+  font-size: clamp(0.42rem, 2.1cqi, 0.58rem);
+  line-height: 1.4;
+  border-radius: 4px;
+  background: rgba(14, 17, 36, 0.85);
+  border: 2px solid #7ec8ff;
   color: #7ec8ff;
   cursor: pointer;
-  transition: all 0.2s ease;
+  box-shadow: 3px 3px 0 #000;
+  transition: transform 0.15s steps(2), background 0.15s;
 }
 
-.fenix-gyro-btn:hover {
-  background: rgba(126, 200, 255, 0.1);
+.fenix-gyro-btn-back {
+  border-color: var(--ft-pri);
+  color: var(--ft-pri);
 }
 
-.fenix-exit-btn {
-  position: absolute;
-  top: 10px;
-  left: 12px;
-  padding: 6px 12px;
-  font-size: 11px;
+@media (hover: hover) {
+  .fenix-gyro-btn:hover,
+  .fenix-win-btn-secondary:hover {
+    background: rgba(126, 200, 255, 0.12);
+    transform: translate(1px, 1px);
+  }
+}
+
+.fenix-win-stats {
+  background: rgba(14, 17, 36, 0.9);
+  border: 2px solid #2e3459;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--ft-text-light);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  cursor: pointer;
-  z-index: 20;
+  padding: clamp(0.6rem, 3cqi, 1rem) clamp(0.75rem, 3.8cqi, 1.25rem);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: clamp(0.45rem, 2cqi, 0.75rem) clamp(0.6rem, 3cqi, 1.1rem);
+  width: 90%;
+  margin: 0.25rem 0;
+  text-align: left;
+  align-items: center;
+  box-sizing: border-box;
 }
 
-.fenix-exit-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
+.fenix-stat-label {
+  font-size: clamp(0.42rem, 2.1cqi, 0.58rem);
+  color: var(--ft-text-light);
+  line-height: 1.5;
+}
+
+.fenix-stat-val {
+  font-size: clamp(0.48rem, 2.4cqi, 0.68rem);
+  text-align: right;
+  color: #fff;
 }
 
 @keyframes fenixBlink {
   50% {
     color: var(--ft-text-light);
   }
-}
-
-/* ════════════ PANTALLA DE VICTORIA ════════════ */
-.fenix-win-screen {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, rgba(16, 220, 132, 0.2) 0%, rgba(11, 13, 26, 0.98) 75%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #eee;
-  text-align: center;
-  padding: 24px;
-  gap: 16px;
-  z-index: 10;
-  animation: fenixFadeIn 0.8s ease-out;
-}
-
-.fenix-win-title {
-  font-family: 'Press Start 2P', monospace;
-  color: var(--ft-sec);
-  margin: 0;
-  font-size: 1.3rem;
-  text-shadow: 0 0 15px rgba(61, 220, 132, 0.5);
-  line-height: 1.4;
-}
-
-.fenix-win-p {
-  max-width: 360px;
-  line-height: 1.6;
-  font-size: 14px;
-  color: #ddd;
-}
-
-.fenix-win-stats {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--ft-radius);
-  padding: 16px 24px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px 24px;
-  width: 80%;
-  max-width: 320px;
-  margin: 10px 0;
-  text-align: left;
-}
-
-.fenix-stat-label {
-  font-size: 12px;
-  color: var(--ft-text-light);
-}
-
-.fenix-stat-val {
-  font-size: 16px;
-  font-weight: 700;
-  text-align: right;
-  color: #fff;
-}
-
-.fenix-win-btn {
-  padding: 12px 36px;
-  font-size: 16px;
-  font-weight: 800;
-  border-radius: 30px;
-  background: linear-gradient(135deg, var(--ft-sec), #8affc1);
-  border: none;
-  color: #08130c;
-  cursor: pointer;
-  box-shadow: 0 4px 15px rgba(61, 220, 132, 0.4);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.fenix-win-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 6px 20px rgba(61, 220, 132, 0.6);
-}
-
-.fenix-win-btn-secondary {
-  padding: 8px 20px;
-  font-size: 13px;
-  border-radius: 20px;
-  background: transparent;
-  border: 1px solid #7ec8ff;
-  color: #7ec8ff;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.fenix-win-btn-secondary:hover {
-  background: rgba(126, 200, 255, 0.1);
 }
 
 @keyframes fenixFadeIn {
@@ -518,4 +622,3 @@
     transform: scale(1);
   }
 }
-

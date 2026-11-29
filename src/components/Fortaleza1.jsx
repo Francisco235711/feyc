@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { clientToLogical } from "../fortaleza3/hooks";
 import "../design/fortaleza.css";
 
 // Importar las nuevas imágenes de la Esfera y Fénix
@@ -25,6 +26,8 @@ import rocaObstaculoImg from "../assets/fortaleza/roca_obstaculo.png";
    CONFIGURACIÓN DEL JUEGO (Reglas de Negocio)
    ============================================================ */
 const GOAL_ALTITUDE = 50000; // Meta: Cima a los 50,000 metros (Muchísimo más largo)
+const LOGICAL_W = 450;
+const LOGICAL_H = 800;
 
 const CFG = {
   // Física del Fénix
@@ -161,6 +164,7 @@ export default function Fortaleza1() {
   const [started, setStarted] = useState(false);
   const [won, setWon] = useState(false);
   const [gyro, setGyro] = useState(false);
+  const [touchDetected, setTouchDetected] = useState(false);
 
   /* ---------- Precarga de las Nuevas Imágenes ---------- */
   useEffect(() => {
@@ -224,13 +228,13 @@ export default function Fortaleza1() {
 
   /* ---------- Estado mutable del juego (NO provoca re-renders) ---------- */
   const G = useRef({
-    W: 360, H: 640, dpr: 1,
+    W: LOGICAL_W, H: LOGICAL_H,
     running: false,
     lastTs: 0,
     hudAccum: 0,
 
     player: {
-      x: 180, alt: 20, vx: 0, vy: CFG.CRUISE_VY,
+      x: LOGICAL_W / 2, alt: 20, vx: 0, vy: CFG.CRUISE_VY,
       state: "ascending", // ascending | falling
       invulnUntil: 0,
       lastReboundTime: 0, // Timestamp del último rebote exitoso
@@ -410,12 +414,16 @@ export default function Fortaleza1() {
      ============================================================ */
   const startOrResetGame = () => {
     const g = G.current;
+    g.W = LOGICAL_W;
+    g.H = LOGICAL_H;
     g.player = {
-      x: 180, alt: 20, vx: 0, vy: CFG.CRUISE_VY,
+      x: LOGICAL_W / 2, alt: 20, vx: 0, vy: CFG.CRUISE_VY,
       state: "ascending",
       invulnUntil: 0,
       lastReboundTime: 0,
     };
+    g.input.left = false;
+    g.input.right = false;
     g.cameraAlt = 0;
     g.shake = 0;
     g.resBounces = 0;
@@ -446,20 +454,13 @@ export default function Fortaleza1() {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
 
-    /* ---- Responsive ---- */
-    const resize = () => {
-      const rect = containerRef.current.getBoundingClientRect();
-      g.dpr = Math.min(window.devicePixelRatio || 1, 2);
-      g.W = rect.width;
-      g.H = rect.height;
-      canvas.width = g.W * g.dpr;
-      canvas.height = g.H * g.dpr;
-      canvas.style.width = `${g.W}px`;
-      canvas.style.height = `${g.H}px`;
-      ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
-    };
-    resize();
-    window.addEventListener("resize", resize);
+    /* ---- Resolución lógica fija (escalado visual fluido por CSS) ---- */
+    g.W = LOGICAL_W;
+    g.H = LOGICAL_H;
+    canvas.width = LOGICAL_W;
+    canvas.height = LOGICAL_H;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
 
     /* ---- Teclado ---- */
     const onKeyDown = (e) => {
@@ -472,18 +473,24 @@ export default function Fortaleza1() {
       if (["ArrowLeft", "a", "A"].includes(e.key)) g.input.left = false;
       if (["ArrowRight", "d", "D"].includes(e.key)) g.input.right = false;
     };
+    const onBlur = () => {
+      g.input.left = false;
+      g.input.right = false;
+    };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
 
-    /* ---- Táctil ---- */
-    const onTouch = (e) => {
-      const rect = canvas.getBoundingClientRect();
-      for (const t of e.changedTouches) {
-        const y = t.clientY - rect.top;
-        if (y > rect.height * 0.55) handleImpulse();
+    /* ---- Puntero unificado (mouse / táctil) con conversión lógica exacta ---- */
+    const onPointerDown = (e) => {
+      if (e.pointerType === "touch") setTouchDetected(true);
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      const pt = clientToLogical(e.clientX, e.clientY, canvas);
+      if (pt && pt.y > LOGICAL_H * 0.55) {
+        handleImpulse();
       }
     };
-    canvas.addEventListener("touchstart", onTouch, { passive: true });
+    canvas.addEventListener("pointerdown", onPointerDown);
 
     /* ============================================================
        UPDATE — lógica de simulación
@@ -687,6 +694,7 @@ export default function Fortaleza1() {
     const render = (now) => {
       const { W, H } = g;
       const p = g.player;
+      ctx.imageSmoothingEnabled = false;
 
       // 1. Fondo parallax con la imagen 'fondo_pared.png'
       if (imgFondoParedRef.current) {
@@ -934,147 +942,199 @@ export default function Fortaleza1() {
 
     return () => {
       cancelAnimationFrame(rafRef.current);
-      window.removeEventListener("resize", resize);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
-      canvas.removeEventListener("touchstart", onTouch);
+      window.removeEventListener("blur", onBlur);
+      canvas.removeEventListener("pointerdown", onPointerDown);
     };
   }, [started, won, handleImpulse, activateCheckpoint, say]);
 
   /* ============================================================
      JSX — Contenedor + Canvas + HUD + Controles táctiles
      ============================================================ */
+  const handleLateralDown = (side) => (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.pointerType === "touch") setTouchDetected(true);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
+    }
+    G.current.input[side] = true;
+  };
+
+  const handleLateralUp = (side) => (e) => {
+    e.stopPropagation();
+    G.current.input[side] = false;
+  };
+
   return (
-    <div ref={containerRef} className="fenix-container">
-      <canvas ref={canvasRef} className="fenix-canvas" />
+    <div
+      className="fenix-page"
+      data-touch={touchDetected ? "true" : "false"}
+      onPointerDown={(e) => {
+        if (e.pointerType === "touch") setTouchDetected(true);
+      }}
+    >
+      <div ref={containerRef} className="fenix-container">
+        <canvas ref={canvasRef} width={LOGICAL_W} height={LOGICAL_H} className="fenix-canvas" />
 
-      {started && !won && (
-        <>
-          {/* Botón salir del juego */}
-          <button className="fenix-exit-btn" onClick={() => navigate("/fortaleza")}>
-            🚪 Salir
-          </button>
-
-          {/* HUD superior */}
-          <div className="fenix-hud-top">
-            <div>
-              🔥 Altitud: <b>{hud.alt} / {GOAL_ALTITUDE}m</b><br />
-              🏆 Récord: {hud.best}m · ⚡ Impulsos: <b>{hud.impulsesLeft}/5</b>
-            </div>
-            <div style={{ textAlign: "right" }}>
-              🚩 Checkpoint: <b>{hud.checkpoint}m</b><br />
-              ⬆️ Rebotes: {hud.bounces} · 💧 Caídas: {hud.falls}
-            </div>
-          </div>
-
-          {/* Barra de la ventana de rebote (300ms) */}
-          <div className="fenix-res-bar">
-            <div
-              className="fenix-res-bar-fill"
-              style={{ width: `${hud.resWindow * 100}%` }}
-            />
-          </div>
-
-          {/* ⭐ Indicador dinámico de Impulso Resiliente */}
-          <div className={`fenix-res-indicator ${hud.resWindow > 0 ? "visible" : ""}`}>
-            ⚡ ¡IMPULSO RESILIENTE! ⚡
-          </div>
-
-          {/* Alerta de araña adherida */}
-          {hud.spiders > 0 && (
-            <div className="fenix-message" style={{ top: "34%", color: "#ff9e9e" }}>
-              🕷️ ¡TAPS RÁPIDOS! ({hud.taps}/{CFG.SPIDER_TAPS})
-            </div>
-          )}
-
-          {/* Mensajes contextuales */}
-          {hud.message && (
-            <div className="fenix-message" style={{ color: hud.msgColor }}>{hud.message}</div>
-          )}
-
-          {/* Botón de guardar checkpoint */}
-          {hud.overCheckpoint && (
-            <button className="fenix-save-btn" onClick={activateCheckpoint}
-              onTouchStart={(e) => { e.stopPropagation(); activateCheckpoint(); }}>
-              💾 Guardar Checkpoint
+        {started && !won && (
+          <>
+            {/* Botón salir del juego */}
+            <button type="button" className="fenix-exit-btn" onClick={() => navigate("/fortaleza")}>
+              ← Salir
             </button>
-          )}
 
-          {/* Controles laterales táctiles */}
-          <div
-            className="fenix-btn-lateral left"
-            onTouchStart={(e) => { e.stopPropagation(); G.current.input.left = true; }}
-            onTouchEnd={() => { G.current.input.left = false; }}
-          >
-            ◀
-          </div>
-          <div
-            className="fenix-btn-lateral right"
-            onTouchStart={(e) => { e.stopPropagation(); G.current.input.right = true; }}
-            onTouchEnd={() => { G.current.input.right = false; }}
-          >
-            ▶
-          </div>
+            {/* HUD superior */}
+            <div className="fenix-hud-top">
+              <div>
+                🔥 Alt: <b>{hud.alt}/{GOAL_ALTITUDE}m</b><br />
+                🏆 {hud.best}m · ⚡ <b>{hud.impulsesLeft}/5</b>
+              </div>
+              <div className="fenix-hud-right">
+                🚩 CP: <b>{hud.checkpoint}m</b><br />
+                ⬆️ {hud.bounces} · 💧 {hud.falls}
+              </div>
+            </div>
 
-          <div className="fenix-tap-hint">
-            ⌨️ A/D o ←/→ mover · ESPACIO impulso · ENTER guardar &nbsp;|&nbsp; 📱 Tap zona inferior = impulso
-          </div>
-        </>
-      )}
+            {/* Barra de la ventana de rebote (300ms) */}
+            <div className="fenix-res-bar">
+              <div
+                className="fenix-res-bar-fill"
+                style={{ width: `${hud.resWindow * 100}%` }}
+              />
+            </div>
 
-      {/* Pantalla de inicio con contexto educativo */}
-      {!started && (
-        <div className="fenix-start-screen">
-          <h1 className="fenix-start-title">🔥 El Ascenso del Fénix</h1>
-          <p className="fenix-start-p">
-            En este pozo aprenderás <b style={{ color: "#3ddc84" }}>RESILIENCIA</b>:
-            cuando choques y caigas, tendrás <b>300 milisegundos</b> para renacer.
-            Presiona <b>ESPACIO</b> (o toca abajo) en el momento exacto y serás
-            catapultado <b style={{ color: "#ffd166" }}>1.5x más alto</b> que antes.
-          </p>
-          <p style={{ fontSize: 12, opacity: 0.7, maxWidth: 320 }}>
-            Llega a la cima en <b>{GOAL_ALTITUDE}m</b>. Activa checkpoints cada 500m.
-            A mayor altura, ¡los obstáculos serán más densos y veloces!
-          </p>
-          <button onClick={startOrResetGame} disabled={!assetsLoaded} className="fenix-start-btn">
-            {assetsLoaded ? "🕊️ Comenzar el Ascenso" : "Cargando imágenes..."}
-          </button>
-          {assetsLoaded && !gyro && (
-            <button onClick={enableGyro} className="fenix-gyro-btn">
-              📱 Activar Giroscopio (opcional)
+            {/* ⭐ Indicador dinámico de Impulso Resiliente */}
+            <div className={`fenix-res-indicator ${hud.resWindow > 0 ? "visible" : ""}`}>
+              ⚡ ¡IMPULSO RESILIENTE! ⚡
+            </div>
+
+            {/* Alerta de araña adherida */}
+            {hud.spiders > 0 && (
+              <div className="fenix-message fenix-message-spider">
+                🕷️ ¡TAPS RÁPIDOS! ({hud.taps}/{CFG.SPIDER_TAPS})
+              </div>
+            )}
+
+            {/* Mensajes contextuales */}
+            {hud.message && (
+              <div className="fenix-message" style={{ color: hud.msgColor }}>{hud.message}</div>
+            )}
+
+            {/* Botón de guardar checkpoint */}
+            {hud.overCheckpoint && (
+              <button
+                type="button"
+                className="fenix-save-btn"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={activateCheckpoint}
+              >
+                💾 Guardar Checkpoint
+              </button>
+            )}
+
+            {/* Controles adaptativos (visibles solo en pantallas táctiles) */}
+            <div className="fenix-touch-layer">
+              <button
+                type="button"
+                className="fenix-btn-lateral"
+                aria-label="Mover a la izquierda"
+                onPointerDown={handleLateralDown("left")}
+                onPointerUp={handleLateralUp("left")}
+                onPointerCancel={handleLateralUp("left")}
+                onLostPointerCapture={handleLateralUp("left")}
+              >
+                ◀
+              </button>
+              <button
+                type="button"
+                className="fenix-btn-impulse"
+                aria-label="Impulso resiliente"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (e.pointerType === "touch") setTouchDetected(true);
+                  handleImpulse();
+                }}
+              >
+                ⚡ IMPULSO
+              </button>
+              <button
+                type="button"
+                className="fenix-btn-lateral"
+                aria-label="Mover a la derecha"
+                onPointerDown={handleLateralDown("right")}
+                onPointerUp={handleLateralUp("right")}
+                onPointerCancel={handleLateralUp("right")}
+                onLostPointerCapture={handleLateralUp("right")}
+              >
+                ▶
+              </button>
+            </div>
+
+            <div className="fenix-tap-hint">
+              ⌨️ A/D o ←/→ mover · ESPACIO impulso · ENTER checkpoint
+            </div>
+          </>
+        )}
+
+        {/* Pantalla de inicio con contexto educativo */}
+        {!started && (
+          <div className="fenix-start-screen">
+            <h1 className="fenix-start-title">🔥 El Ascenso del Fénix</h1>
+            <p className="fenix-start-p">
+              En este pozo aprenderás <b style={{ color: "#3ddc84" }}>RESILIENCIA</b>:
+              cuando choques y caigas, tendrás <b>300 milisegundos</b> para renacer.
+              Presiona <b>ESPACIO</b> (o toca abajo) en el momento exacto y serás
+              catapultado <b style={{ color: "#ffd166" }}>1.5x más alto</b> que antes.
+            </p>
+            <p className="fenix-start-sub">
+              Llega a la cima en <b>{GOAL_ALTITUDE}m</b>. Activa checkpoints cada 500m.
+              A mayor altura, ¡los obstáculos serán más densos y veloces!
+            </p>
+            <button type="button" onClick={startOrResetGame} disabled={!assetsLoaded} className="fenix-start-btn">
+              {assetsLoaded ? "🕊️ Comenzar el Ascenso" : "Cargando imágenes..."}
             </button>
-          )}
-          <button onClick={() => navigate("/fortaleza")} className="fenix-gyro-btn" style={{ borderColor: "#ff7b00", color: "#ff7b00", marginTop: "10px" }}>
-            🏠 Volver a Fortaleza
-          </button>
-        </div>
-      )}
-
-      {/* Pantalla de Victoria */}
-      {won && (
-        <div className="fenix-win-screen">
-          <h1 className="fenix-win-title">🎉 ¡Cima Alcanzada!</h1>
-          <p className="fenix-win-p">
-            ¡Felicidades, Fénix Resiliente! Has completado el ascenso de <b>{GOAL_ALTITUDE}m</b>.
-            Aprendiste que las caídas son inevitables, pero que con perseverancia
-            y levantándote a tiempo, te transformas y renaces con mucha más fuerza.
-          </p>
-          <div className="fenix-win-stats">
-            <span className="fenix-stat-label">Altitud Alcanzada:</span>
-            <span className="fenix-stat-val">{GOAL_ALTITUDE}m</span>
-            <span className="fenix-stat-label">Rebotes Resilientes:</span>
-            <span className="fenix-stat-val">{hud.bounces}</span>
-            <span className="fenix-stat-label">Caídas Registradas:</span>
-            <span className="fenix-stat-val">{hud.falls}</span>
+            {assetsLoaded && !gyro && (
+              <button type="button" onClick={enableGyro} className="fenix-gyro-btn">
+                📱 Activar Giroscopio (opcional)
+              </button>
+            )}
+            <button type="button" onClick={() => navigate("/fortaleza")} className="fenix-gyro-btn fenix-gyro-btn-back">
+              🏠 Volver a Fortaleza
+            </button>
           </div>
-          <button onClick={startOrResetGame} className="fenix-win-btn" style={{ marginTop: "10px" }}>
-            🔄 Volver a Intentarlo
-          </button>
-          <button onClick={() => navigate("/fortaleza")} className="fenix-win-btn-secondary">
-            🏠 Menú de Fortaleza
-          </button>
-        </div>
-      )}
+        )}
+
+        {/* Pantalla de Victoria */}
+        {won && (
+          <div className="fenix-win-screen">
+            <h1 className="fenix-win-title">🎉 ¡Cima Alcanzada!</h1>
+            <p className="fenix-win-p">
+              ¡Felicidades, Fénix Resiliente! Has completado el ascenso de <b>{GOAL_ALTITUDE}m</b>.
+              Aprendiste que las caídas son inevitables, pero que con perseverancia
+              y levantándote a tiempo, te transformas y renaces con mucha más fuerza.
+            </p>
+            <div className="fenix-win-stats">
+              <span className="fenix-stat-label">Altitud Alcanzada:</span>
+              <span className="fenix-stat-val">{GOAL_ALTITUDE}m</span>
+              <span className="fenix-stat-label">Rebotes Resilientes:</span>
+              <span className="fenix-stat-val">{hud.bounces}</span>
+              <span className="fenix-stat-label">Caídas Registradas:</span>
+              <span className="fenix-stat-val">{hud.falls}</span>
+            </div>
+            <button type="button" onClick={startOrResetGame} className="fenix-win-btn">
+              🔄 Volver a Intentarlo
+            </button>
+            <button type="button" onClick={() => navigate("/fortaleza")} className="fenix-win-btn-secondary">
+              🏠 Menú de Fortaleza
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

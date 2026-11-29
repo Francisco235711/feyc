@@ -1,29 +1,58 @@
-/* ========== CHATBOT ========== */
+/* ========== CHATBOT (DISEÑO FLUIDO E INTRÍNSECO) ========== */
+
+.chatbot-wrapper {
+  position: fixed;
+  bottom: clamp(4.5rem, 11dvh, 6.8rem);
+  right: clamp(0.5rem, 2.5dvw, 1.85rem);
+  left: clamp(0.5rem, 2.5dvw, 1.85rem);
+  z-index: 1000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: clamp(0.5rem, 2dvw, 1.25rem);
+  pointer-events: none;
+}
+
+.chatbot-wrapper > * {
+  pointer-events: auto;
+}
+
+.chatbot-component-container {
+  position: relative;
+  width: min(100%, 25rem);
+  background: rgba(26, 11, 46, 0.92);
+  border: 2px solid #f4a261;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  padding: clamp(0.5rem, 1.5dvw, 0.85rem);
+  box-sizing: border-box;
+  animation: slideInRight 0.4s ease-out;
+}
+
 .chatbot-page {
   background: transparent;
   border: none;
   box-shadow: none;
   padding: 0;
-  width: 90%;
-  max-width: 400px;
+  width: 100%;
   margin: 0 auto;
 }
 
-/* Área de conversación */
 .chat-body {
   border-radius: 8px;
-  padding: 10px;
-  height: 400px;
-  width: 400px;
-  margin-bottom: 10px;
+  padding: clamp(0.4rem, 1dvw, 0.65rem);
+  height: clamp(12rem, 42dvh, 23rem);
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0.6rem;
   overflow-y: auto;
 }
 
-/* Viñetas generales */
 .mensaje {
-  color:white;
+  color: white;
   margin: 8px 0;
-  padding-left: 20px;
+  padding-left: 18px;
   position: relative;
   list-style: none;
   text-align: left;
@@ -34,42 +63,42 @@
   position: absolute;
   left: 0;
   color: #f4a261;
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1;
 }
-/*viñeta del usuario*/
+
 .mensaje-tu {
   position: relative;
   background: #e8c62f;
-  padding: 10px 14px;
-  border-radius: 12px;
-  color: #ffffff;
+  padding: clamp(0.45rem, 1.2dvw, 0.65rem) clamp(0.6rem, 1.5dvw, 0.9rem);
+  border-radius: 10px;
+  color: #1f1404;
   font-family: 'Press Start 2P', cursive;
-  font-size: 12px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  font-size: clamp(0.52rem, 1.1dvw, 0.72rem);
+  line-height: 1.6;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
   margin: 0;
   text-align: right;
 }
 
-
-/* Respuesta del sabio con avatar y viñeta */
 .respuesta-sabio {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   margin: 10px 0;
-  animation: aparecer 0.4s ease-out;
+  animation: aparecer 0.35s ease-out;
 }
 
 .viñeta-sabio p {
   position: relative;
   background: #fffbea;
-  padding: 10px 14px;
-  border-radius: 12px;
+  padding: clamp(0.45rem, 1.2dvw, 0.65rem) clamp(0.6rem, 1.5dvw, 0.9rem);
+  border-radius: 10px;
   color: #8b5d0f;
   font-family: 'Press Start 2P', cursive;
-  font-size: 12px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  font-size: clamp(0.52rem, 1.1dvw, 0.72rem);
+  line-height: 1.65;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
   margin: 0;
 }
 
@@ -84,103 +113,33 @@
   border-right-color: #fffbea;
 }
 
-/* Animación de entrada */
-@keyframes aparecer {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* ==========================================
-   ANIMACIONES DEL CHATBOT
-   ========================================== */
-
-@keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-50px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(50px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-/* Animación de entrada de mensajes */
-@keyframes aparecer {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-
-/* ===== BOTONES DE OPCIONES DEL CHATBOT ===== */
-
-/* Contenedor de botones */
 .contenedor-botones {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 10px 0;
+  gap: clamp(0.35rem, 1dvw, 0.55rem);
+  padding: 0.45rem 0;
   justify-content: center;
-  animation: fadeInUp 0.4s ease-out;
+  animation: fadeInUp 0.35s ease-out;
 }
 
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Botones de opción */
 .boton-opcion {
   background: linear-gradient(135deg, #6c5ce7 0%, #a855f7 100%);
   color: white;
   border: 2px solid #f4a261;
-  padding: 8px 14px;
-  border-radius: 20px;
+  padding: clamp(0.4rem, 1dvh, 0.55rem) clamp(0.6rem, 1.5dvw, 0.9rem);
+  border-radius: 16px;
   cursor: pointer;
-  font-size: 10px;
+  font-size: clamp(0.48rem, 1dvw, 0.62rem);
+  line-height: 1.4;
   font-family: 'Press Start 2P', cursive;
-  transition: all 0.3s ease;
-  box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
 }
 
 .boton-opcion:hover {
   background: linear-gradient(135deg, #a855f7 0%, #6c5ce7 100%);
-  transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 5px 15px rgba(168, 85, 247, 0.4);
+  transform: translateY(-2px);
   border-color: #ffd700;
-}
-
-.boton-opcion:active {
-  transform: translateY(0) scale(0.98);
 }
 
 .boton-opcion:disabled {
@@ -189,21 +148,22 @@
   transform: none;
 }
 
-/* Header del chatbot */
 .chatbot-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 12px;
-  background: rgba(255,255,255,0.1);
+  gap: 0.5rem;
+  padding: clamp(0.4rem, 1dvh, 0.55rem) clamp(0.5rem, 1.4dvw, 0.75rem);
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 0.55rem;
 }
 
 .chatbot-header h3 {
   margin: 0;
   color: #f4a261;
-  font-size: 0.9rem;
+  font-size: clamp(0.58rem, 1.3dvw, 0.85rem);
   font-family: 'Press Start 2P', cursive;
 }
 
@@ -212,86 +172,29 @@
   color: white;
   border: none;
   border-radius: 5px;
-  padding: 5px 10px;
+  padding: clamp(0.3rem, 0.7dvh, 0.45rem) clamp(0.45rem, 1.2dvw, 0.65rem);
   cursor: pointer;
-  font-size: 0.65rem;
+  font-size: clamp(0.48rem, 1dvw, 0.62rem);
   font-family: 'Press Start 2P', cursive;
-  transition: all 0.3s ease;
+  transition: transform 0.2s ease, background 0.2s ease;
 }
 
 .btn-limpiar:hover {
   background: #c1121f;
-  transform: scale(1.05);
+  transform: scale(1.04);
 }
 
-/* ========================================================
-   NUEVOS ESTILOS RESPONSIVE (MIGRADO DE INLINE + MOBILE)
-   ======================================================== */
-
-/* Contenedor principal del Chat + Sabio (para App.jsx) */
-.chatbot-wrapper {
-  position: fixed;
-  bottom: 110px;
-  right: 30px;
-  z-index: 1000;
-  display: flex;
-  align-items: flex-end;
-  gap: 20px;
-  pointer-events: none; /* Permitir clicar a través del contenedor vacío */
+@keyframes aparecer {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
 }
 
-/* Asegurar que los hijos sí reciban eventos */
-.chatbot-wrapper > * {
-  pointer-events: auto;
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
-/* Contenedor específico del componente Chatbot */
-.chatbot-component-container {
-  position: relative;
-  background: transparent;
-  border-radius: 15px;
-  animation: slideInRight 0.5s ease-out;
-}
-
-/* ===== MEDIA QUERIES PARA CELULARES Y TABLETS ===== */
-
-@media (max-width: 768px) {
-  /* En pantallas pequeñas, el Sabio (imagen) puede estorbar o ser decorativo.
-     Lo ocultamos o lo reposicionamos. Opción segura: ocultar la imagen grande del mago,
-     ya que el chat ocupa mucho espacio. */
-  .sabio-imagen {
-    display: none !important; 
-  }
-
-  /* El contenedor del chat se centra y ocupa más espacio */
-  .chatbot-wrapper {
-    bottom: 90px;
-    right: 0;
-    left: 0;
-    justify-content: center;
-    width: 100%;
-    padding: 0 10px;
-    box-sizing: border-box;
-    gap: 0;
-  }
-  
-  .chatbot-component-container {
-    width: 100%;
-    max-width: 100%;
-    box-shadow: 0 -5px 20px rgba(0,0,0,0.5);
-    background: rgba(26, 11, 46, 0.95); /* Fondo sólido para legibilidad */
-    border: 1px solid #f4a261;
-  }
-
-  /* Ajustar el componente interno del chat */
-  .chatbot-page {
-    width: 100%;
-    max-width: none;
-  }
-
-  .chat-body {
-    width: 100%; 
-    height: 50vh; /* Altura adaptable */
-    box-sizing: border-box;
-  }
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
 }

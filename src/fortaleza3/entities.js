@@ -80,7 +80,7 @@ export function createWarrior(startPos) {
 
 export function updateWarrior(state, dt, particles) {
   const w = state.warrior;
-  const { level, keys, camera } = state;
+  const { level, input, camera } = state;
   w.animTime += dt;
   if (w.dropTimer > 0) w.dropTimer -= dt;
 
@@ -110,20 +110,10 @@ export function updateWarrior(state, dt, particles) {
     return;
   }
 
-  // Entradas horizontales y verticales
-  let moveX = 0;
-  let moveY = 0;
-  if (keys.has("KeyA") || keys.has("ArrowLeft")) moveX -= 1;
-  if (keys.has("KeyD") || keys.has("ArrowRight")) moveX += 1;
-  if (keys.has("KeyW") || keys.has("ArrowUp")) moveY -= 1;
-  if (keys.has("KeyS") || keys.has("ArrowDown")) moveY += 1;
-
-  if (state.touchMove.active) {
-    if (Math.abs(state.touchMove.dx) > 0.2) moveX = Math.sign(state.touchMove.dx);
-    if (Math.abs(state.touchMove.dy) > 0.35) moveY = Math.sign(state.touchMove.dy);
-  }
-
-  const jumpPressed = keys.has("Space");
+  // Controlador híbrido unificado (teclado + joystick/cruceta táctil)
+  const moveX = Math.abs(input.moveX) > 0.14 ? input.moveX : 0;
+  const moveY = Math.abs(input.moveY) > 0.25 ? input.moveY : 0;
+  const jumpPressed = Boolean(input.jump);
 
   const touchingLadder = isOnLadder(level, w.pos.x, w.pos.y);
   const ladderBelow = isLadderBelowFeet(level, w.pos.x, w.pos.y);
@@ -252,11 +242,11 @@ export function updateWarrior(state, dt, particles) {
     }
   }
 
-  // Apuntado 360° en coordenadas de mundo (cursor + cámara)
-  if (state.mouse.active) {
-    const worldMouseX = state.mouse.x + camera.x;
-    const worldMouseY = state.mouse.y + camera.y;
-    w.aim = Math.atan2(worldMouseY - (w.pos.y - 4), worldMouseX - w.pos.x);
+  // Apuntado 360° en coordenadas de mundo (cursor o toque lógico + cámara)
+  if (input.aimActive) {
+    const worldAimX = input.aimX + camera.x;
+    const worldAimY = input.aimY + camera.y;
+    w.aim = Math.atan2(worldAimY - (w.pos.y - 4), worldAimX - w.pos.x);
     w.facingDir = Math.cos(w.aim) >= 0 ? 1 : -1;
   } else {
     w.aim = w.facingDir >= 0 ? 0 : Math.PI;

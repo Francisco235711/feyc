@@ -535,17 +535,19 @@ const Templanza1 = () => {
       <div className="tmp1-canvas-container">
         <canvas ref={canvasRef} width={CONFIG.CANVAS_WIDTH} height={CONFIG.CANVAS_HEIGHT} className="tmp1-canvas" />
 
-        {/* BOTÓN MÓVIL / PANTALLA */}
+        {/* BOTÓN HÍBRIDO (MOUSE / TÁCTIL / ESPACIO) */}
         {gamePhase === 'playing' && (
           <button
+            type="button"
             className="tmp1-action-btn"
-            onMouseDown={() => { keys.current['Button'] = true; }}
-            onMouseUp={() => { keys.current['Button'] = false; }}
-            onMouseLeave={() => { keys.current['Button'] = false; }}
-            onTouchStart={(e) => { e.preventDefault(); keys.current['Button'] = true; }}
-            onTouchEnd={(e) => { e.preventDefault(); keys.current['Button'] = false; }}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+              keys.current['Button'] = true;
+            }}
+            onPointerUp={() => { keys.current['Button'] = false; }}
+            onPointerCancel={() => { keys.current['Button'] = false; }}
           >
-            👣 AVANZAR (MANTENER ESPACIO)
+            👣 AVANZAR (ESPACIO / MANTENER)
           </button>
         )}
 

@@ -1,103 +1,106 @@
-/* ========== MAPA DE VIRTUDES ========== */
+/* ========== MAPA DE VIRTUDES (FLUÍDO E INTRÍNSECO) ========== */
 
 .mapa-fondo {
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  min-height: 100dvh;
   position: relative;
-  overflow: hidden;
+  overflow-x: hidden;
   background-size: cover;
   background-position: center;
+  background-attachment: fixed;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: clamp(0.75rem, 2.5dvh, 1.75rem);
+  padding: clamp(7.5rem, 16dvh, 9.5rem) clamp(0.85rem, 3.5dvw, 2.5rem) clamp(3.5rem, 8dvh, 5rem);
+  box-sizing: border-box;
 }
 
 .mapa-contenido {
   text-align: center;
   color: #fff;
-  text-shadow: 5px 2px 8px rgba(0, 0, 0, 0.7);
-  padding-top: 4px;
-  margin-top: -100px;
+  text-shadow: 4px 4px 0 #000;
   pointer-events: none;
+  z-index: 5;
 }
 
 .mapa-titulo {
   font-family: "Press Start 2P", cursive;
-  font-size: 60px;
+  font-size: clamp(1.3rem, 4.2dvw, 3.2rem);
+  line-height: 1.45;
   color: #ffffff;
   text-shadow: 4px 4px 0 #000;
-  margin-bottom: -5px;
-  letter-spacing: 3px;
+  margin: 0;
+  letter-spacing: clamp(1px, 0.25dvw, 3px);
   pointer-events: auto;
 }
 
-/* Islas interactivas */
-.isla-contenedor {
-  position: absolute;
-  width: 300px;
-  height: 300px;
-  cursor: pointer;
+/* Rejilla intrínseca para las 4 islas (2x2 en escritorio/tablet, 1 col en móvil angosto) */
+.islas-grid {
+  width: min(100%, 66rem);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+  gap: clamp(1rem, 3dvw, 2.5rem);
+  align-items: center;
+  justify-items: center;
   z-index: 10;
-  transition: all 0.3s ease;
 }
 
-/* POSICIONES DESKTOP (Originales) */
-.isla-1 {
-  top: 10%;
-  left: 15%;
+.isla-contenedor {
+  position: relative;
+  width: min(100%, clamp(13.5rem, 36dvw, 23rem));
+  aspect-ratio: 16 / 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.25s ease, filter 0.25s ease;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.4));
 }
 
-.isla-2 {
-  top: 10%;
-  right: 7%;
+@media (hover: hover) {
+  .isla-contenedor:hover {
+    transform: scale(1.08) translateY(-8px);
+    filter: drop-shadow(0 12px 22px rgba(224, 188, 4, 0.65));
+  }
 }
 
-.isla-3 {
-  bottom: 7%;
-  left: 15%;
-}
-
-.isla-4 {
-  bottom: 7%;
-  right: 7%;
+.isla-contenedor:active {
+  transform: scale(0.98);
 }
 
 .isla-imagen {
-  width: 800px;
-  height: 800px;
+  width: 125%;
+  height: 125%;
   object-fit: contain;
   pointer-events: none;
-  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.3));
-  position: relative;
-  left: -250px;
-  top: -250px;
+  image-rendering: pixelated;
 }
 
-/* Modal / Overlay */
+/* Modal / Overlay (Pixel Art Fluido) */
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
   background: rgba(0, 0, 0, 0.85);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
-  animation: fadeIn 0.3s ease;
-  padding: 20px;
+  z-index: 1100;
+  animation: fadeIn 0.25s ease;
+  padding: clamp(0.75rem, 3dvw, 1.5rem);
   box-sizing: border-box;
 }
 
 .modal-contenedor {
-  padding: 36px 32px;
+  padding: clamp(1.1rem, 3.5dvw, 2.25rem) clamp(1rem, 3dvw, 2rem);
   border-radius: 4px;
   border: 4px solid #e0bc04;
   text-align: center;
   color: white;
-  max-width: 540px;
-  width: 92%;
+  width: min(94dvw, 34rem);
   background-color: #3a240a;
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' shape-rendering='crispEdges'%3E%3Crect x='2' y='2' width='2' height='2' fill='%23593812'/%3E%3Crect x='14' y='4' width='2' height='2' fill='%23734a18'/%3E%3Crect x='26' y='2' width='2' height='2' fill='%238c5b1e'/%3E%3Crect x='38' y='6' width='2' height='2' fill='%23593812'/%3E%3Crect x='8' y='12' width='2' height='2' fill='%23e0bc04' fill-opacity='0.28'/%3E%3Crect x='20' y='14' width='2' height='2' fill='%236e4616'/%3E%3Crect x='32' y='12' width='2' height='2' fill='%23b57d2b' fill-opacity='0.4'/%3E%3Crect x='44' y='16' width='2' height='2' fill='%23593812'/%3E%3Crect x='4' y='24' width='2' height='2' fill='%23734a18'/%3E%3Crect x='16' y='22' width='2' height='2' fill='%234d300f'/%3E%3Crect x='28' y='26' width='2' height='2' fill='%23e0bc04' fill-opacity='0.22'/%3E%3Crect x='40' y='24' width='2' height='2' fill='%238c5b1e'/%3E%3Crect x='10' y='34' width='2' height='2' fill='%236e4616'/%3E%3Crect x='22' y='36' width='2' height='2' fill='%23b57d2b' fill-opacity='0.35'/%3E%3Crect x='34' y='34' width='2' height='2' fill='%23593812'/%3E%3Crect x='46' y='38' width='2' height='2' fill='%23734a18'/%3E%3Crect x='2' y='44' width='2' height='2' fill='%23e0bc04' fill-opacity='0.25'/%3E%3Crect x='14' y='42' width='2' height='2' fill='%234d300f'/%3E%3Crect x='26' y='44' width='2' height='2' fill='%23734a18'/%3E%3Crect x='38' y='46' width='2' height='2' fill='%238c5b1e'/%3E%3C/svg%3E"),
@@ -107,46 +110,47 @@
   image-rendering: pixelated;
   font-family: "Press Start 2P", cursive;
   box-shadow: 0 0 0 4px #2a1805, 10px 10px 0 rgba(0, 0, 0, 0.85);
-  animation: slideIn 0.4s ease;
-  max-height: 90vh;
+  animation: slideIn 0.35s ease;
+  max-height: 90dvh;
   overflow-y: auto;
   box-sizing: border-box;
 }
 
 .modal-titulo {
   font-family: "Press Start 2P", cursive;
-  font-size: 18px;
+  font-size: clamp(0.8rem, 2.2dvw, 1.15rem);
   line-height: 1.5;
   color: #e0bc04;
-  margin-bottom: 18px;
+  margin: 0 0 clamp(0.75rem, 2dvh, 1.15rem);
   text-shadow: 3px 3px 0 #000;
 }
 
 .modal-imagen {
-  width: 260px;
-  height: 180px;
+  width: clamp(10rem, 42dvw, 17rem);
+  height: auto;
+  aspect-ratio: 16 / 10;
   object-fit: contain;
-  margin: 12px 0 18px;
+  margin: clamp(0.5rem, 1.5dvh, 1rem) auto;
+  display: block;
   image-rendering: pixelated;
   filter: drop-shadow(0 5px 15px rgba(224, 188, 4, 0.4));
 }
 
 .modal-descripcion {
   font-family: "Press Start 2P", cursive;
-  font-size: 10.5px;
+  font-size: clamp(0.54rem, 1.25dvw, 0.68rem);
   line-height: 1.9;
-  margin-bottom: 26px;
+  margin: 0 0 clamp(1rem, 2.5dvh, 1.65rem);
   text-align: left;
-  padding: 0 10px;
+  padding: 0 clamp(0.2rem, 1dvw, 0.65rem);
   color: #f8f5ec;
   text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.75);
 }
 
-/* Botones del modal */
 .modal-botones {
   display: flex;
   flex-direction: row;
-  gap: 16px;
+  gap: clamp(0.6rem, 2dvw, 1rem);
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
@@ -154,11 +158,11 @@
 
 .modal-boton {
   font-family: "Press Start 2P", cursive;
-  padding: 14px 20px;
+  padding: clamp(0.65rem, 1.6dvh, 0.9rem) clamp(0.9rem, 2.2dvw, 1.35rem);
   border: 3px solid #000;
   border-radius: 4px;
   cursor: pointer;
-  font-size: 10.5px;
+  font-size: clamp(0.54rem, 1.25dvw, 0.68rem);
   line-height: 1.4;
   color: white;
   text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.8);
@@ -179,9 +183,6 @@
 .modal-boton-desafio {
   background: linear-gradient(135deg, #f4a261 0%, #e76f51 100%);
   animation: pulse 2s infinite;
-  position: relative;
-  top: 25px;
-  left: 40px;
 }
 
 .modal-boton-desafio:hover {
@@ -190,20 +191,17 @@
 }
 
 @keyframes pulse {
-  0% {
+
+  0%,
+  100% {
     transform: scale(1);
   }
 
   50% {
-    transform: scale(1.05);
-  }
-
-  100% {
-    transform: scale(1);
+    transform: scale(1.04);
   }
 }
 
-/* Animaciones */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -217,129 +215,11 @@
 @keyframes slideIn {
   from {
     opacity: 0;
-    transform: scale(0.9) translateY(-20px);
+    transform: scale(0.92) translateY(-16px);
   }
 
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
-  }
-}
-
-/* ===== RESPONSIVE ===== */
-
-@media (max-width: 1024px) {
-  .mapa-titulo {
-    font-size: 40px;
-  }
-}
-
-@media (max-width: 768px) {
-  .mapa-fondo {
-    flex-direction: column;
-    justify-content: flex-start;
-    padding-top: 100px;
-    /* Espacio para título y navbar */
-    overflow-y: auto;
-    /* Scroll vertical permitido */
-    height: 100vh;
-  }
-
-  .mapa-contenido {
-    margin-top: 0;
-    margin-bottom: 20px;
-    z-index: 20;
-    /* Asegurar que el título quede arriba */
-    position: relative;
-  }
-
-  .mapa-titulo {
-    font-size: 24px;
-    margin-top: 0;
-  }
-
-  /* Resetear posiciones absolutas para hacerlas relativas */
-  .isla-contenedor {
-    position: relative;
-    top: auto !important;
-    left: auto !important;
-    right: auto !important;
-    bottom: auto !important;
-
-    /* Layout vertical */
-    margin: 100px auto;
-    /* Superponer un poco verticalmente para ahorrar espacio */
-    transform: scale(1);
-    transform-origin: center center;
-    width: 300px;
-    height: 250px;
-    /* Reducir altura contenedor para mejor stack */
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-
-  /* Ajustar las imágenes dentro de los contenedores relativos */
-  .isla-imagen {
-    left: auto;
-    top: auto;
-    transform: scale(1);
-    /* Resetear transformaciones extra */
-  }
-
-  /* Ajuste específico para separar un poco más si se ven muy pegadas */
-  .isla-1 {
-    z-index: 5;
-    margin-top: 0;
-  }
-
-  .isla-2 {
-    z-index: 4;
-  }
-
-  .isla-3 {
-    z-index: 3;
-  }
-
-  .isla-4 {
-    z-index: 2;
-    margin-bottom: 150px;
-    /* Espacio final */
-  }
-
-  /* Modal responsive */
-  .modal-contenedor {
-    padding: 24px 18px;
-  }
-
-  .modal-titulo {
-    font-size: 14px;
-  }
-
-  .modal-imagen {
-    width: 200px;
-    height: 140px;
-  }
-
-  .modal-descripcion {
-    font-size: 9.5px;
-    line-height: 1.85;
-    padding: 0 4px;
-  }
-
-  .modal-boton {
-    font-size: 9.5px;
-    padding: 12px 16px;
-  }
-}
-
-@media (max-width: 480px) {
-  .mapa-titulo {
-    font-size: 30px;
-  }
-
-  .isla-contenedor {
-    transform: scale(1);
-    margin: 100px auto;
   }
 }

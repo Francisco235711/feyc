@@ -1,16 +1,24 @@
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
 
-/* ════════════ JUEGO 3: EL ABISMO DE LAS SOMBRAS ════════════ */
+/* ════════════ JUEGO 3: DISEÑO RESPONSIVO FLUIDO E INTRÍNSECO ════════════ */
 
 .f3-page {
+  --f3-pad-top: clamp(3.6rem, 8dvh, 5.25rem);
+  --f3-pad-x: clamp(0.45rem, 2dvw, 1.5rem);
+  --f3-pad-bottom: clamp(0.45rem, 1.8dvh, 1.25rem);
+  --f3-gap: clamp(0.4rem, 1.2dvh, 0.75rem);
+  --f3-topbar-reserve: clamp(2.6rem, 6dvh, 3.6rem);
+
   min-height: 100dvh;
+  max-height: 100dvh;
   width: 100%;
   box-sizing: border-box;
-  padding: 5.5rem 16px 24px;
+  padding: var(--f3-pad-top) var(--f3-pad-x) var(--f3-pad-bottom);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   background-color: #060711;
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' shape-rendering='crispEdges'%3E%3Crect x='2' y='2' width='2' height='2' fill='%2313172e'/%3E%3Crect x='14' y='4' width='2' height='2' fill='%231c1a38'/%3E%3Crect x='26' y='2' width='2' height='2' fill='%23281d42'/%3E%3Crect x='38' y='6' width='2' height='2' fill='%2313172e'/%3E%3Crect x='8' y='12' width='2' height='2' fill='%23ffd166' fill-opacity='0.22'/%3E%3Crect x='20' y='14' width='2' height='2' fill='%231c1a38'/%3E%3Crect x='32' y='12' width='2' height='2' fill='%239333ea' fill-opacity='0.24'/%3E%3Crect x='44' y='16' width='2' height='2' fill='%2313172e'/%3E%3Crect x='4' y='24' width='2' height='2' fill='%23281d42'/%3E%3Crect x='16' y='22' width='2' height='2' fill='%2313172e'/%3E%3Crect x='28' y='26' width='2' height='2' fill='%23e63946' fill-opacity='0.18'/%3E%3Crect x='40' y='24' width='2' height='2' fill='%231c1a38'/%3E%3Crect x='10' y='34' width='2' height='2' fill='%231c1a38'/%3E%3Crect x='22' y='36' width='2' height='2' fill='%23ffd166' fill-opacity='0.18'/%3E%3Crect x='34' y='34' width='2' height='2' fill='%23281d42'/%3E%3Crect x='46' y='38' width='2' height='2' fill='%2313172e'/%3E%3Crect x='2' y='44' width='2' height='2' fill='%239333ea' fill-opacity='0.2'/%3E%3Crect x='14' y='42' width='2' height='2' fill='%2313172e'/%3E%3Crect x='26' y='44' width='2' height='2' fill='%231c1a38'/%3E%3Crect x='38' y='46' width='2' height='2' fill='%23281d42'/%3E%3C/svg%3E"),
@@ -26,37 +34,50 @@
   font-family: 'Press Start 2P', monospace;
 }
 
+/* Contenedor fluido que calcula el máximo tamaño respetando ancho y alto de 100dvh */
 .f3-shell {
-  width: 100%;
-  max-width: 928px;
+  --f3-avail-h: calc(100dvh - var(--f3-pad-top) - var(--f3-pad-bottom) - var(--f3-topbar-reserve) - var(--f3-gap));
+  width: min(100%, calc(var(--f3-avail-h) * 912 / 576), 70rem);
+  max-width: 100%;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: stretch;
+  gap: var(--f3-gap);
+  min-height: 0;
 }
 
+/* HUD superior autoajustable (Flexbox wrap + clamp) */
 .f3-topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: clamp(0.35rem, 1dvw, 0.75rem);
+  flex: 0 0 auto;
 }
 
-.f3-topbar-left,
-.f3-topbar-stats {
+.f3-topbar-group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: clamp(0.3rem, 0.9dvw, 0.6rem);
+}
+
+.f3-mini-btn,
+.f3-stat-pill {
+  padding: clamp(0.35rem, 0.9dvh, 0.55rem) clamp(0.5rem, 1.3dvw, 0.85rem);
+  font-size: clamp(0.46rem, 1.1dvw, 0.62rem);
+  line-height: 1.2;
+  background: rgba(14, 17, 36, 0.94);
+  border: clamp(2px, 0.3dvw, 3px) solid #2d365c;
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 #000;
+  white-space: nowrap;
 }
 
 .f3-mini-btn {
-  padding: 8px 12px;
-  font-size: 9px;
   color: #f3f4f6;
-  background: rgba(14, 17, 36, 0.94);
-  border: 3px solid #2d365c;
-  border-radius: 4px;
-  box-shadow: 3px 3px 0 #000;
   cursor: pointer;
   transition: transform 0.12s steps(2), border-color 0.12s;
 }
@@ -68,38 +89,38 @@
 }
 
 .f3-stat-pill {
-  padding: 8px 12px;
-  font-size: 9.5px;
   color: #ffd166;
-  background: rgba(14, 17, 36, 0.94);
-  border: 3px solid #2d365c;
-  border-radius: 4px;
-  box-shadow: 3px 3px 0 #000;
 }
 
+/* Contenedor proporcional del lienzo con Container Queries intrínsecas */
 .f3-stage-wrap {
   position: relative;
   width: 100%;
+  max-width: 100%;
+  max-height: var(--f3-avail-h);
   aspect-ratio: 912 / 576;
+  margin-inline: auto;
   background: #04050c;
-  border: 4px solid #2d365c;
+  border: clamp(2px, 0.4dvw, 4px) solid #2d365c;
   border-radius: 4px;
-  box-shadow: 8px 8px 0 #000;
+  box-shadow: clamp(4px, 0.8dvw, 8px) clamp(4px, 0.8dvw, 8px) 0 #000;
   overflow: hidden;
   user-select: none;
+  container-type: inline-size;
 }
 
 .f3-canvas {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   cursor: crosshair;
   touch-action: none;
 }
 
-/* Overlays minimalistas */
+/* Overlays intrínsecos (escalan con cqi + clamp sin breakpoints por dispositivo) */
 .f3-overlay {
   position: absolute;
   inset: 0;
@@ -107,14 +128,15 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 22px;
-  padding: 24px;
+  gap: clamp(0.6rem, 3cqi, 1.45rem);
+  padding: clamp(0.75rem, 3.5cqi, 2rem);
   text-align: center;
+  overflow-y: auto;
   background-color: rgba(6, 7, 17, 0.92);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' shape-rendering='crispEdges'%3E%3Crect x='4' y='4' width='2' height='2' fill='%231d2342'/%3E%3Crect x='24' y='12' width='2' height='2' fill='%23ffd166' fill-opacity='0.2'/%3E%3Crect x='38' y='28' width='2' height='2' fill='%239333ea' fill-opacity='0.22'/%3E%3Crect x='14' y='38' width='2' height='2' fill='%231d2342'/%3E%3C/svg%3E");
   background-size: 64px 64px;
-  z-index: 10;
+  z-index: 15;
 }
 
 .f3-overlay-defeat {
@@ -126,16 +148,17 @@
 }
 
 .f3-emblem {
-  font-size: 2.8rem;
+  font-size: clamp(1.35rem, 5cqi, 2.8rem);
+  line-height: 1;
   filter: drop-shadow(0 0 12px rgba(255, 209, 102, 0.55));
 }
 
 .f3-title {
   margin: 0;
-  font-size: clamp(1.05rem, 2.6vw, 1.55rem);
-  line-height: 1.55;
+  font-size: clamp(0.72rem, 2.8cqi, 1.5rem);
+  line-height: 1.5;
   color: #ffd166;
-  text-shadow: 4px 4px 0 #000;
+  text-shadow: 3px 3px 0 #000;
 }
 
 .f3-title-danger {
@@ -146,30 +169,32 @@
   color: #3ddc84;
 }
 
+/* Grid autoajustable con auto-fit + minmax para badges de controles */
 .f3-controls-grid {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  justify-content: center;
+  width: min(100%, 42rem);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.2rem), 1fr));
+  gap: clamp(0.35rem, 1.4cqi, 0.75rem);
 }
 
 .f3-control-badge {
-  padding: 10px 14px;
-  font-size: 9.5px;
+  padding: clamp(0.4rem, 1.2cqi, 0.65rem) clamp(0.45rem, 1.4cqi, 0.85rem);
+  font-size: clamp(0.44rem, 1.25cqi, 0.62rem);
+  line-height: 1.4;
   color: #cbd5e1;
   background: rgba(18, 22, 46, 0.92);
-  border: 3px solid #2d365c;
+  border: 2px solid #2d365c;
   border-radius: 4px;
-  box-shadow: 4px 4px 0 #000;
+  box-shadow: 3px 3px 0 #000;
 }
 
 .f3-result-row {
   display: flex;
-  gap: 20px;
   flex-wrap: wrap;
+  gap: clamp(0.75rem, 3cqi, 1.5rem);
   justify-content: center;
-  padding: 12px 20px;
-  font-size: 11px;
+  padding: clamp(0.45rem, 1.4cqi, 0.8rem) clamp(0.8rem, 2.5cqi, 1.4rem);
+  font-size: clamp(0.52rem, 1.5cqi, 0.72rem);
   color: #f8fafc;
   background: rgba(14, 17, 36, 0.92);
   border: 3px solid #2d365c;
@@ -178,15 +203,18 @@
 }
 
 .f3-actions {
+  width: min(100%, 38rem);
   display: flex;
-  gap: 12px;
   flex-wrap: wrap;
+  gap: clamp(0.45rem, 1.6cqi, 0.85rem);
   justify-content: center;
 }
 
 .f3-btn {
-  padding: 13px 20px;
-  font-size: 10.5px;
+  flex: 0 1 auto;
+  padding: clamp(0.55rem, 1.6cqi, 0.85rem) clamp(0.75rem, 2.2cqi, 1.35rem);
+  font-size: clamp(0.48rem, 1.35cqi, 0.68rem);
+  line-height: 1.35;
   border-radius: 4px;
   border: 3px solid #000;
   box-shadow: 4px 4px 0 #000;
@@ -223,19 +251,85 @@
   border-color: #3f4770;
 }
 
-@media (max-width: 640px) {
-  .f3-page {
-    padding: 4.8rem 8px 16px;
-  }
+/* ════════════ CONTROLES TÁCTILES ADAPTATIVOS (pointer: coarse) ════════════ */
+.f3-touch-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: clamp(0.6rem, 2.5cqi, 1.25rem);
+  z-index: 12;
+}
 
-  .f3-mini-btn,
-  .f3-stat-pill {
-    font-size: 8px;
-    padding: 6px 8px;
+/* Se muestran automáticamente en pantallas táctiles o al detectar interacción touch */
+@media (pointer: coarse), (hover: none) {
+  .f3-touch-layer {
+    display: flex;
   }
+}
 
-  .f3-btn {
-    font-size: 9px;
-    padding: 10px 14px;
-  }
+.f3-page[data-touch="true"] .f3-touch-layer {
+  display: flex;
+}
+
+.f3-touch-pad {
+  position: relative;
+  pointer-events: auto;
+  width: clamp(4.6rem, 16cqi, 7.2rem);
+  height: clamp(4.6rem, 16cqi, 7.2rem);
+  border-radius: 50%;
+  background: rgba(14, 18, 38, 0.42);
+  border: 2px solid rgba(255, 209, 102, 0.36);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.f3-pad-arrow {
+  position: absolute;
+  font-size: clamp(0.45rem, 1.4cqi, 0.65rem);
+  color: rgba(255, 209, 102, 0.42);
+  pointer-events: none;
+}
+
+.f3-pad-up { top: 8%; }
+.f3-pad-down { bottom: 8%; }
+.f3-pad-left { left: 9%; }
+.f3-pad-right { right: 9%; }
+
+.f3-touch-knob {
+  width: 38%;
+  height: 38%;
+  border-radius: 50%;
+  background: rgba(255, 209, 102, 0.62);
+  border: 2px solid rgba(255, 248, 220, 0.85);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.f3-touch-jump {
+  pointer-events: auto;
+  width: clamp(3rem, 10.5cqi, 4.5rem);
+  height: clamp(3rem, 10.5cqi, 4.5rem);
+  border-radius: 50%;
+  background: rgba(14, 18, 38, 0.46);
+  border: 2px solid rgba(255, 209, 102, 0.45);
+  color: rgba(255, 209, 102, 0.9);
+  font-size: clamp(0.8rem, 2.5cqi, 1.15rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.f3-touch-jump:active {
+  background: rgba(255, 209, 102, 0.35);
+  transform: scale(0.94);
 }

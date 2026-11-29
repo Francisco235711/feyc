@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { clientToLogical } from "../fortaleza3/hooks";
 import "../design/fortaleza.css";
 import "../design/fortaleza2.css";
 
@@ -50,6 +51,9 @@ const ESCUDO_SRCS = [escudoArribaImg, escudoMedioImg, escudoAbajoImg];
 /* ============================================================
    CONFIGURACIÓN DEL JUEGO (Reglas de Negocio)
    ============================================================ */
+const LOGICAL_W = 960;
+const LOGICAL_H = 540;
+
 const CFG = {
   GOAL_DIST: 4000,          // Longitud total del puente (metros)
 
@@ -130,9 +134,12 @@ export default function Fortaleza2() {
   const windGainRef = useRef(null);
   const windFilterRef = useRef(null);
   const [soundMuted, setSoundMuted] = useState(false);
+  const soundMutedRef = useRef(false);
 
   /* --- Estados del Juego --- */
   const [started, setStarted] = useState(false);
+  const [runId, setRunId] = useState(0);
+  const [touchDetected, setTouchDetected] = useState(false);
   const [hud, setHud] = useState({
     dist: 0,
     stamina: 100,
@@ -151,9 +158,8 @@ export default function Fortaleza2() {
 
   /* ---------- Estado mutable de la simulación (alto rendimiento) ---------- */
   const G = useRef({
-    W: 800,
-    H: 450,
-    dpr: 1,
+    W: LOGICAL_W,
+    H: LOGICAL_H,
     lastTs: 0,
     hudAccum: 0,
 
@@ -287,7 +293,7 @@ export default function Fortaleza2() {
 
       // Nodo de volumen (Gain)
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(soundMuted ? 0 : 0.25, ctx.currentTime);
+      gain.gain.setValueAtTime(soundMutedRef.current ? 0 : 0.25, ctx.currentTime);
       windGainRef.current = gain;
 
       // Conexión
@@ -303,7 +309,7 @@ export default function Fortaleza2() {
 
   // Modula la intensidad del viento en base a la fuerza
   const updateWindSound = (force, isSafe) => {
-    if (!audioCtxRef.current || soundMuted) return;
+    if (!audioCtxRef.current || soundMutedRef.current) return;
     const ctx = audioCtxRef.current;
     const filter = windFilterRef.current;
     const gain = windGainRef.current;
@@ -322,7 +328,7 @@ export default function Fortaleza2() {
 
   // Efecto de sonido del escudo (Metal Clang)
   const playClang = () => {
-    if (!audioCtxRef.current || soundMuted) return;
+    if (!audioCtxRef.current || soundMutedRef.current) return;
     const ctx = audioCtxRef.current;
 
     // Crear un sonido metálico sumando varios osciladores en armónicos no enteros
@@ -345,7 +351,7 @@ export default function Fortaleza2() {
 
   // Efecto de sonido de impacto físico (Thud / Grunt)
   const playHit = () => {
-    if (!audioCtxRef.current || soundMuted) return;
+    if (!audioCtxRef.current || soundMutedRef.current) return;
     const ctx = audioCtxRef.current;
 
     // Caída rápida de oscilador de baja frecuencia + golpe sordo
@@ -372,7 +378,7 @@ export default function Fortaleza2() {
 
   // Sonido de alerta de ráfaga
   const playWarningSynth = () => {
-    if (!audioCtxRef.current || soundMuted) return;
+    if (!audioCtxRef.current || soundMutedRef.current) return;
     const ctx = audioCtxRef.current;
 
     const osc = ctx.createOscillator();
@@ -393,7 +399,7 @@ export default function Fortaleza2() {
 
   // Sonido de victoria (Fanfarria retro arpegiada)
   const playVictoryFanfare = () => {
-    if (!audioCtxRef.current || soundMuted) return;
+    if (!audioCtxRef.current || soundMutedRef.current) return;
     const ctx = audioCtxRef.current;
     const now = ctx.currentTime;
 
@@ -422,6 +428,7 @@ export default function Fortaleza2() {
   // Silenciar / Activar sonido
   const toggleMute = () => {
     const nextState = !soundMuted;
+    soundMutedRef.current = nextState;
     setSoundMuted(nextState);
     if (windGainRef.current && audioCtxRef.current) {
       windGainRef.current.gain.setValueAtTime(
@@ -434,6 +441,48 @@ export default function Fortaleza2() {
   const handleStartGame = () => {
     initAudio();
     setStarted(true);
+  };
+
+  const handleRestartGame = () => {
+    const g = G.current;
+    g.W = LOGICAL_W;
+    g.H = LOGICAL_H;
+    g.lastTs = 0;
+    g.hudAccum = 0;
+    g.player = {
+      dist: 0,
+      lane: 1,
+      stamina: CFG.STAMINA_MAX,
+      state: "idle",
+      stunUntil: 0,
+      bob: 0,
+    };
+    g.wind = { force: CFG.WIND_BASE, phase: "calm", nextEventAt: 0 };
+    g.debris = [];
+    g.lastCheckpoint = 0;
+    g.inSafeZone = false;
+    g.input = { forward: false, defend: false };
+    g.particles = [];
+    g.shake = 0;
+    g.hits = 0;
+    g.blocks = 0;
+    g.exhaustsCount = 0;
+    setHud({
+      dist: 0,
+      stamina: CFG.STAMINA_MAX,
+      lane: 1,
+      state: "idle",
+      windPhase: "calm",
+      checkpoint: 0,
+      safe: false,
+      message: "",
+      msgColor: "#ffd166",
+      hits: 0,
+      blocks: 0,
+      victory: false,
+      time: 0,
+    });
+    setRunId((id) => id + 1);
   };
 
   /* ============================================================
@@ -456,87 +505,100 @@ export default function Fortaleza2() {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
 
-    /* ---- Ajuste de Pantalla Responsivo ---- */
-    const resize = () => {
-      const rect = containerRef.current.getBoundingClientRect();
-      g.dpr = Math.min(window.devicePixelRatio || 1, 2);
-      g.W = rect.width;
-      g.H = rect.height;
-      canvas.width = g.W * g.dpr;
-      canvas.height = g.H * g.dpr;
-      canvas.style.width = `${g.W}px`;
-      canvas.style.height = `${g.H}px`;
-      ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
-    };
-    resize();
-    window.addEventListener("resize", resize);
+    /* ---- Resolución lógica fija (escalado visual fluido por CSS) ---- */
+    g.W = LOGICAL_W;
+    g.H = LOGICAL_H;
+    canvas.width = LOGICAL_W;
+    canvas.height = LOGICAL_H;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
 
-    /* ---- Controles de Teclado ---- */
-    const onKeyDown = (e) => {
-      if (["ArrowRight", "d", "D"].includes(e.key)) g.input.forward = true;
-      if (["ArrowLeft", "a", "A"].includes(e.key)) g.input.defend = true;
-      if (["ArrowUp", "w", "W"].includes(e.key) && !e.repeat) moveLane(-1);
-      if (["ArrowDown", "s", "S"].includes(e.key) && !e.repeat) moveLane(1);
-    };
-    const onKeyUp = (e) => {
-      if (["ArrowRight", "d", "D"].includes(e.key)) g.input.forward = false;
-      if (["ArrowLeft", "a", "A"].includes(e.key)) g.input.defend = false;
-    };
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
+    /* ---- Entrada híbrida unificada (Teclado + Pointer Events táctil/mouse) ---- */
+    const keyInput = { forward: false, defend: false };
+    const activePointers = new Map();
 
-    /* ---- Controles Táctiles (Móviles) ---- */
-    const touchZone = (t) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = t.clientX - rect.left;
-      const y = t.clientY - rect.top;
-      // Mitad derecha = avanzar; mitad izquierda = 3 zonas de escudo
-      if (x > rect.width * 0.5) {
-        return { zone: "forward" };
-      }
-      return { zone: "defend", lane: Math.floor((y / rect.height) * 3) };
-    };
-    const activeTouches = new Map();
-
-    const syncTouchInput = () => {
-      g.input.forward = false;
-      g.input.defend = false;
-      for (const info of activeTouches.values()) {
-        if (info.zone === "forward") g.input.forward = true;
+    const syncCombinedInput = () => {
+      let ptrForward = false;
+      let ptrDefend = false;
+      for (const info of activePointers.values()) {
+        if (info.zone === "forward") ptrForward = true;
         if (info.zone === "defend") {
-          g.input.defend = true;
+          ptrDefend = true;
           setLane(info.lane);
         }
       }
+      g.input.forward = keyInput.forward || ptrForward;
+      g.input.defend = keyInput.defend || ptrDefend;
     };
 
-    const onTouchStart = (e) => {
+    const onKeyDown = (e) => {
+      if (["ArrowRight", "d", "D"].includes(e.key)) { keyInput.forward = true; syncCombinedInput(); }
+      if (["ArrowLeft", "a", "A"].includes(e.key)) { keyInput.defend = true; syncCombinedInput(); }
+      if (["ArrowUp", "w", "W"].includes(e.key) && !e.repeat) { e.preventDefault(); moveLane(-1); }
+      if (["ArrowDown", "s", "S"].includes(e.key) && !e.repeat) { e.preventDefault(); moveLane(1); }
+    };
+    const onKeyUp = (e) => {
+      if (["ArrowRight", "d", "D"].includes(e.key)) { keyInput.forward = false; syncCombinedInput(); }
+      if (["ArrowLeft", "a", "A"].includes(e.key)) { keyInput.defend = false; syncCombinedInput(); }
+    };
+    const onBlur = () => {
+      keyInput.forward = false;
+      keyInput.defend = false;
+      activePointers.clear();
+      syncCombinedInput();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+
+    /* ---- Zonas de puntero traducidas dinámicamente a coordenadas lógicas ---- */
+    const pointerZone = (e) => {
+      const pt = clientToLogical(e.clientX, e.clientY, canvas);
+      if (!pt) return null;
+      // Mitad derecha = avanzar; mitad izquierda = 3 zonas de escudo
+      if (pt.x > LOGICAL_W * 0.5) {
+        return { zone: "forward" };
+      }
+      return { zone: "defend", lane: clamp(Math.floor((pt.y / LOGICAL_H) * 3), 0, 2) };
+    };
+
+    const onPointerDown = (e) => {
+      if (e.pointerType === "touch") setTouchDetected(true);
+      if (e.pointerType === "mouse" && e.button !== 0) return;
       e.preventDefault();
-      for (const t of e.changedTouches) {
-        activeTouches.set(t.identifier, touchZone(t));
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
       }
-      syncTouchInput();
+      const z = pointerZone(e);
+      if (z) {
+        activePointers.set(e.pointerId, z);
+        syncCombinedInput();
+      }
     };
 
-    const onTouchMove = (e) => {
+    const onPointerMove = (e) => {
+      if (!activePointers.has(e.pointerId)) return;
       e.preventDefault();
-      for (const t of e.changedTouches) {
-        activeTouches.set(t.identifier, touchZone(t));
+      const z = pointerZone(e);
+      if (z) {
+        activePointers.set(e.pointerId, z);
+        syncCombinedInput();
       }
-      syncTouchInput();
     };
 
-    const onTouchEnd = (e) => {
-      for (const t of e.changedTouches) {
-        activeTouches.delete(t.identifier);
+    const onPointerUp = (e) => {
+      if (activePointers.delete(e.pointerId)) {
+        syncCombinedInput();
       }
-      syncTouchInput();
     };
 
-    canvas.addEventListener("touchstart", onTouchStart, { passive: false });
-    canvas.addEventListener("touchmove", onTouchMove, { passive: false });
-    canvas.addEventListener("touchend", onTouchEnd);
-    canvas.addEventListener("touchcancel", onTouchEnd);
+    canvas.addEventListener("pointerdown", onPointerDown);
+    canvas.addEventListener("pointermove", onPointerMove);
+    canvas.addEventListener("pointerup", onPointerUp);
+    canvas.addEventListener("pointercancel", onPointerUp);
+    canvas.addEventListener("lostpointercapture", onPointerUp);
 
     /* ============================================================
        🌬️ MÁQUINA DE ESTADOS DEL VIENTO
@@ -639,7 +701,7 @@ export default function Fortaleza2() {
         nearestArch > 0 &&
         nearestArch <= CFG.GOAL_DIST &&
         Math.abs(p.dist - nearestArch) < CFG.ARCH_SAFE_RADIUS;
-      
+
       const effectiveWind = g.inSafeZone ? 0 : g.wind.force;
 
       if (nearestArch > g.lastCheckpoint && p.dist >= nearestArch - CFG.ARCH_SAFE_RADIUS) {
@@ -1007,15 +1069,16 @@ export default function Fortaleza2() {
 
     return () => {
       cancelAnimationFrame(rafRef.current);
-      window.removeEventListener("resize", resize);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
-      canvas.removeEventListener("touchstart", onTouchStart);
-      canvas.removeEventListener("touchmove", onTouchMove);
-      canvas.removeEventListener("touchend", onTouchEnd);
-      canvas.removeEventListener("touchcancel", onTouchEnd);
+      window.removeEventListener("blur", onBlur);
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("pointermove", onPointerMove);
+      canvas.removeEventListener("pointerup", onPointerUp);
+      canvas.removeEventListener("pointercancel", onPointerUp);
+      canvas.removeEventListener("lostpointercapture", onPointerUp);
     };
-  }, [started, assets, moveLane, setLane, say, soundMuted]);
+  }, [started, assets, runId, moveLane, setLane, say]);
 
   /* ============================================================
      ESTILOS COMPONENTES
@@ -1024,207 +1087,220 @@ export default function Fortaleza2() {
     hud.stamina > 55 ? "#3ddc84" : hud.stamina > 22 ? "#ffd166" : "#ff5e5e";
 
   return (
-    <div className="f2-page">
-      <div ref={containerRef} className="f2-container">
-      {/* Botón de Salir */}
-      <button className="f2-exit-btn" onClick={() => navigate("/fortaleza")}>
-        ← Volver al Menú
-      </button>
-
-      {/* Botón de Sonido y Cuadrícula */}
-      {started && (
-        <div className="f2-top-controls">
-          <button className="f2-sound-toggle-btn" onClick={toggleMute}>
-            {soundMuted ? "🔇 Mudo" : "🔊 Sonido"}
+    <div
+      className="f2-page"
+      data-touch={touchDetected ? "true" : "false"}
+      onPointerDown={(e) => {
+        if (e.pointerType === "touch") setTouchDetected(true);
+      }}
+    >
+      <div className="f2-shell">
+        <div className="f2-topbar">
+          {/* Botón de Salir */}
+          <button type="button" className="f2-exit-btn" onClick={() => navigate("/fortaleza")}>
+            ← Menú
           </button>
-          <button className="f2-grid-toggle-btn" onClick={toggleGrid}>
-            {showGridState ? "📐 Red: ON" : "📐 Red: OFF"}
-          </button>
-        </div>
-      )}
 
-      {/* Canvas */}
-      <canvas ref={canvasRef} className="f2-canvas" />
-
-      {/* Carga Fallida */}
-      {assetsLoadingError && (
-        <div className="f2-screen-overlay f2-start-screen">
-          <h1 className="f2-title" style={{ color: "#ff5e5e" }}>Error de Recursos</h1>
-          <p className="f2-desc">
-            No se pudieron encontrar las imágenes necesarias para el nivel 2. 
-            Verifica que estén en: <br />
-            <code>src/assets/fortaleza/Fortaleza 2/</code>
-          </p>
-          <button className="f2-btn f2-btn-start" style={{ background: "#ff5e5e", color: "#fff" }} onClick={() => window.location.reload()}>
-            Reintentar Carga
-          </button>
-        </div>
-      )}
-
-      {/* Pantalla de Carga Inicial / Carga Completa */}
-      {!started && !assetsLoadingError && (
-        <div className="f2-screen-overlay f2-start-screen">
-          <h1 className="f2-title">🌬️ La Muralla del Vendaval</h1>
-          <p className="f2-desc">
-            Nivel 2 de Fortaleza: <b className="f2-highlight-sec">Perseverancia y Resistencia</b>
-          </p>
-          
-          <ul className="f2-rules-list">
-            <li>🔋 <b style={{ color: "#ffd166" }}>Física de Energía:</b> Mantener <b>Avanzar</b> consume resistencia. Quédate en <b>Defensa</b> para recuperar fuerzas.</li>
-            <li>🛡️ <b style={{ color: "#ffd166" }}>Mecánica de Escudo:</b> Mueve el escudo <b>Arriba, Centro o Abajo</b> para coincidir con la altura de los escombros voladores y bloquearlos.</li>
-            <li>⚠️ <b style={{ color: "#ffd166" }}>Ráfagas fuertes:</b> Una ráfaga aumentará la fuerza del viento drásticamente. ¡Ponte en guardia para no retroceder!</li>
-            <li>🏛️ <b style={{ color: "#ffd166" }}>Arcos de Checkpoint:</b> Cada 1000m los arcos bloquean el viento. Úsalos para descansar de forma segura.</li>
-          </ul>
-
-          <div className="f2-controls-hint">
-            ⌨️ <b>Teclado PC:</b> D/▶ avanzar · A/◀ defender · W/S o ⬆/⬇ ajustar escudo <br/>
-            📱 <b>Pantalla Móvil:</b> Mitad derecha = avanzar · Mitad izquierda (3 divisiones) = defender y escudo
-          </div>
-
-          <button
-            className="f2-btn f2-btn-start"
-            disabled={!assets}
-            onClick={handleStartGame}
-          >
-            {assets ? "🛡️ Enfrentar el Vendaval" : "⌛ Cargando Texturas..."}
-          </button>
-        </div>
-      )}
-
-      {/* HUD de Partida */}
-      {started && !hud.victory && (
-        <>
-          {/* HUD superior */}
-          <div className="f2-hud-top">
-            <div>
-              🏔️ Progreso: <b>{hud.dist}m / {CFG.GOAL_DIST}m</b><br />
-              🏛️ Último Checkpoint: {hud.checkpoint}m {hud.safe && <b style={{ color: "#8affc1" }}>· SEGURO</b>}
+          {/* Botón de Sonido y Cuadrícula */}
+          {started && (
+            <div className="f2-top-controls">
+              <button type="button" className="f2-sound-toggle-btn" onClick={toggleMute}>
+                {soundMuted ? "🔇 Mudo" : "🔊 Sonido"}
+              </button>
+              <button type="button" className="f2-grid-toggle-btn" onClick={toggleGrid}>
+                {showGridState ? "📐 Red: ON" : "📐 Red: OFF"}
+              </button>
             </div>
-            <div className="f2-hud-sec-right">
-              🌬️ Clima: <b style={{ color: hud.windPhase === "gust" ? "#ff5e5e" : hud.windPhase === "warning" ? "#ff9e3d" : "#7ec8ff" }}>
-                {hud.windPhase === "gust" ? "💥 RÁFAGA 4.8" : hud.windPhase === "warning" ? "⚠️ ¡PREPÁRATE!" : "constante 1.5"}
-              </b><br />
-              🛡️ Bloqueos: {hud.blocks} · 💥 Golpes: {hud.hits}
-            </div>
-          </div>
+          )}
+        </div>
 
-          {/* Barra de progreso de mapa */}
-          <div className="f2-progress-wrap">
-            <div
-              className="f2-progress-bar-fill"
-              style={{ width: `${(hud.dist / CFG.GOAL_DIST) * 100}%` }}
-            />
-            {[1000, 2000, 3000].map((m) => (
-              <div
-                key={m}
-                className="f2-progress-marker"
-                style={{
-                  left: `${(m / CFG.GOAL_DIST) * 100}%`,
-                  background: m <= hud.checkpoint ? "#3ddc84" : "rgba(255, 255, 255, 0.4)",
-                }}
-              />
-            ))}
-          </div>
+        <div ref={containerRef} className="f2-container">
+          {/* Canvas lógico fijo 960x540 escalado fluidamente */}
+          <canvas ref={canvasRef} width={LOGICAL_W} height={LOGICAL_H} className="f2-canvas" />
 
-          {/* Barra de Stamina */}
-          <div className="f2-stamina-wrap">
-            <div
-              className={`f2-stamina-bar ${hud.state === "defending" ? "f2-stamina-glow" : ""}`}
-              style={{
-                width: `${hud.stamina}%`,
-                backgroundColor: staminaColor,
-              }}
-            />
-          </div>
-
-          {/* Alerta de ráfaga */}
-          <div className={`f2-gust-alert ${hud.windPhase === "warning" ? "visible" : ""}`}>
-            ⚠️ ¡SE ACERCA VENDAVAL FUERTE! ⚠️
-          </div>
-
-          {/* Mensajes contextuales pedagógicos */}
-          {hud.message && (
-            <div className="f2-message" style={{ color: hud.msgColor }}>
-              {hud.message}
+          {/* Carga Fallida */}
+          {assetsLoadingError && (
+            <div className="f2-screen-overlay f2-start-screen">
+              <h1 className="f2-title" style={{ color: "#ff5e5e" }}>Error de Recursos</h1>
+              <p className="f2-desc">
+                No se pudieron encontrar las imágenes necesarias para el nivel 2.
+                Verifica que estén en: <br />
+                <code>src/assets/fortaleza/Fortaleza 2/</code>
+              </p>
+              <button type="button" className="f2-btn f2-btn-start" style={{ background: "#ff5e5e", color: "#fff" }} onClick={() => window.location.reload()}>
+                Reintentar Carga
+              </button>
             </div>
           )}
 
-          {/* Indicador de altura de escudo */}
-          <div className="f2-lane-indicator">
-            {LANE_LABEL.map((label, i) => (
-              <div
-                key={label}
-                className={`f2-lane-pill ${hud.lane === i ? "active" : ""}`}
-              >
-                🛡️ {label}
+          {/* Pantalla de Carga Inicial / Carga Completa */}
+          {!started && !assetsLoadingError && (
+            <div className="f2-screen-overlay f2-start-screen">
+              <h1 className="f2-title">🌬️ La Muralla del Vendaval</h1>
+              <p className="f2-desc">
+                Nivel 2 de Fortaleza: <b className="f2-highlight-sec">Perseverancia y Resistencia</b>
+              </p>
+
+              <ul className="f2-rules-list">
+                <li>🔋 <b style={{ color: "#ffd166" }}>Física de Energía:</b> Mantener <b>Avanzar</b> consume resistencia. Quédate en <b>Defensa</b> para recuperar fuerzas.</li>
+                <li>🛡️ <b style={{ color: "#ffd166" }}>Mecánica de Escudo:</b> Mueve el escudo <b>Arriba, Centro o Abajo</b> para coincidir con la altura de los escombros voladores y bloquearlos.</li>
+                <li>⚠️ <b style={{ color: "#ffd166" }}>Ráfagas fuertes:</b> Una ráfaga aumentará la fuerza del viento drásticamente. ¡Ponte en guardia para no retroceder!</li>
+                <li>🏛️ <b style={{ color: "#ffd166" }}>Arcos de Checkpoint:</b> Cada 1000m los arcos bloquean el viento. Úsalos para descansar de forma segura.</li>
+              </ul>
+
+              <div className="f2-controls-hint">
+                ⌨️ <b>Teclado PC:</b> D/▶ avanzar · A/◀ defender · W/S o ⬆/⬇ ajustar escudo <br />
+                📱 <b>Pantalla Táctil:</b> Mitad derecha = avanzar · Mitad izquierda (3 bandas) = defender y escudo
               </div>
-            ))}
-          </div>
 
-          {/* Guías táctiles móviles (aparecen sutilmente) */}
-          <div className="f2-touch-guide">
-            <div className="f2-touch-shield-sectors">
-              <div className="f2-touch-sector">🛡️ Arriba</div>
-              <div className="f2-touch-sector">🛡️ Centro</div>
-              <div className="f2-touch-sector">🛡️ Abajo</div>
+              <button
+                type="button"
+                className="f2-btn f2-btn-start"
+                disabled={!assets}
+                onClick={handleStartGame}
+              >
+                {assets ? "🛡️ Enfrentar el Vendaval" : "⌛ Cargando Texturas..."}
+              </button>
             </div>
-            <div className="f2-touch-advance-sector">🏃 Mantener para avanzar</div>
-          </div>
+          )}
 
-          {/* Teclas ayuda */}
-          <div className="f2-hint">
-            ⌨️ D / ▶ avanzar · A / ◀ defender y recuperar<br />W·S / ⬆⬇ mover escudo
-          </div>
-        </>
-      )}
+          {/* HUD de Partida */}
+          {started && !hud.victory && (
+            <>
+              {/* HUD superior */}
+              <div className="f2-hud-top">
+                <div>
+                  🏔️ Progreso: <b>{hud.dist}m / {CFG.GOAL_DIST}m</b><br />
+                  🏛️ Checkpoint: {hud.checkpoint}m {hud.safe && <b style={{ color: "#8affc1" }}>· SEGURO</b>}
+                </div>
+                <div className="f2-hud-sec-right">
+                  🌬️ Clima: <b style={{ color: hud.windPhase === "gust" ? "#ff5e5e" : hud.windPhase === "warning" ? "#ff9e3d" : "#7ec8ff" }}>
+                    {hud.windPhase === "gust" ? "💥 RÁFAGA 4.8" : hud.windPhase === "warning" ? "⚠️ ¡PREPÁRATE!" : "constante 1.5"}
+                  </b><br />
+                  🛡️ Bloqueos: {hud.blocks} · 💥 Golpes: {hud.hits}
+                </div>
+              </div>
 
-      {/* Pantalla de Victoria */}
-      {hud.victory && (
-        <div className="f2-screen-overlay f2-victory-screen">
-          <h1 className="f2-victory-title">🏰 ¡Llegaste al Castillo!</h1>
-          <p className="f2-desc">
-            El vendaval sopló con toda su fuerza para empujarte atrás, pero tu
-            constancia resistió cada embestida hasta cruzar el puente y entrar a la fortaleza. ¡Eso es la <b className="f2-highlight-sec">PERSEVERANCIA</b>!
-          </p>
-          <p className="f2-desc f2-desc-quote">
-            <i>"El progreso no radica en correr a ciegas, sino en tener la templanza de detenerse para recuperar fuerzas y defenderse en los momentos de crisis."</i>
-          </p>
+              {/* Barra de progreso de mapa */}
+              <div className="f2-progress-wrap">
+                <div
+                  className="f2-progress-bar-fill"
+                  style={{ width: `${(hud.dist / CFG.GOAL_DIST) * 100}%` }}
+                />
+                {[1000, 2000, 3000].map((m) => (
+                  <div
+                    key={m}
+                    className="f2-progress-marker"
+                    style={{
+                      left: `${(m / CFG.GOAL_DIST) * 100}%`,
+                      background: m <= hud.checkpoint ? "#3ddc84" : "rgba(255, 255, 255, 0.4)",
+                    }}
+                  />
+                ))}
+              </div>
 
-          <div className="f2-stats-container">
-            <div className="f2-stat-row">
-              <span className="f2-stat-label">⏱️ Tiempo total:</span>
-              <span className="f2-stat-val">{hud.time}s</span>
-            </div>
-            <div className="f2-stat-row">
-              <span className="f2-stat-label">🛡️ Escombros desviados:</span>
-              <span className="f2-stat-val">{hud.blocks}</span>
-            </div>
-            <div className="f2-stat-row">
-              <span className="f2-stat-label">💥 Impactos recibidos:</span>
-              <span className="f2-stat-val">{hud.hits}</span>
-            </div>
-            <div className="f2-stat-row">
-              <span className="f2-stat-label">😮‍💨 Veces agotado:</span>
-              <span className="f2-stat-val">{G.current.exhaustsCount}</span>
-            </div>
-          </div>
+              {/* Barra de Stamina */}
+              <div className="f2-stamina-wrap">
+                <div
+                  className={`f2-stamina-bar ${hud.state === "defending" ? "f2-stamina-glow" : ""}`}
+                  style={{
+                    width: `${hud.stamina}%`,
+                    backgroundColor: staminaColor,
+                  }}
+                />
+              </div>
 
-          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", justifyContent: "center" }}>
-            <button
-              className="f2-btn f2-btn-victory"
-              onClick={() => window.location.reload()}
-            >
-              🔄 Jugar de Nuevo
-            </button>
-            <button
-              className="f2-btn f2-btn-secondary"
-              onClick={() => navigate("/fortaleza")}
-            >
-              🏠 Volver a Fortaleza
-            </button>
-          </div>
+              {/* Alerta de ráfaga */}
+              <div className={`f2-gust-alert ${hud.windPhase === "warning" ? "visible" : ""}`}>
+                ⚠️ ¡SE ACERCA VENDAVAL FUERTE! ⚠️
+              </div>
+
+              {/* Mensajes contextuales pedagógicos */}
+              {hud.message && (
+                <div className="f2-message" style={{ color: hud.msgColor }}>
+                  {hud.message}
+                </div>
+              )}
+
+              {/* Indicador de altura de escudo */}
+              <div className="f2-lane-indicator">
+                {LANE_LABEL.map((label, i) => (
+                  <div
+                    key={label}
+                    className={`f2-lane-pill ${hud.lane === i ? "active" : ""}`}
+                  >
+                    🛡️ {label}
+                  </div>
+                ))}
+              </div>
+
+              {/* Guías táctiles adaptativas (visibles solo en pantallas táctiles) */}
+              <div className="f2-touch-guide">
+                <div className="f2-touch-shield-sectors">
+                  <div className="f2-touch-sector">🛡️ Arriba</div>
+                  <div className="f2-touch-sector">🛡️ Centro</div>
+                  <div className="f2-touch-sector">🛡️ Abajo</div>
+                </div>
+                <div className="f2-touch-advance-sector">🏃 Mantener para avanzar</div>
+              </div>
+
+              {/* Teclas ayuda */}
+              <div className="f2-hint">
+                ⌨️ D / ▶ avanzar · A / ◀ defender y recuperar<br />W·S / ⬆⬇ mover escudo
+              </div>
+            </>
+          )}
+
+          {/* Pantalla de Victoria */}
+          {hud.victory && (
+            <div className="f2-screen-overlay f2-victory-screen">
+              <h1 className="f2-victory-title">🏰 ¡Llegaste al Castillo!</h1>
+              <p className="f2-desc">
+                El vendaval sopló con toda su fuerza para empujarte atrás, pero tu
+                constancia resistió cada embestida hasta cruzar el puente y entrar a la fortaleza. ¡Eso es la <b className="f2-highlight-sec">PERSEVERANCIA</b>!
+              </p>
+              <p className="f2-desc f2-desc-quote">
+                <i>"El progreso no radica en correr a ciegas, sino en tener la templanza de detenerse para recuperar fuerzas y defenderse en los momentos de crisis."</i>
+              </p>
+
+              <div className="f2-stats-container">
+                <div className="f2-stat-row">
+                  <span className="f2-stat-label">⏱️ Tiempo total:</span>
+                  <span className="f2-stat-val">{hud.time}s</span>
+                </div>
+                <div className="f2-stat-row">
+                  <span className="f2-stat-label">🛡️ Escombros desviados:</span>
+                  <span className="f2-stat-val">{hud.blocks}</span>
+                </div>
+                <div className="f2-stat-row">
+                  <span className="f2-stat-label">💥 Impactos recibidos:</span>
+                  <span className="f2-stat-val">{hud.hits}</span>
+                </div>
+                <div className="f2-stat-row">
+                  <span className="f2-stat-label">😮‍💨 Veces agotado:</span>
+                  <span className="f2-stat-val">{G.current.exhaustsCount}</span>
+                </div>
+              </div>
+
+              <div className="f2-victory-actions">
+                <button
+                  type="button"
+                  className="f2-btn f2-btn-victory"
+                  onClick={handleRestartGame}
+                >
+                  🔄 Jugar de Nuevo
+                </button>
+                <button
+                  type="button"
+                  className="f2-btn f2-btn-secondary"
+                  onClick={() => navigate("/fortaleza")}
+                >
+                  🏠 Volver a Fortaleza
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      )}
       </div>
     </div>
   );

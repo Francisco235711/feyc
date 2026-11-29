@@ -31,36 +31,24 @@ export default function MapaVirtudes() {
       style={{ backgroundImage: `url(${fondoMapa})` }}
     >
       <div className="mapa-contenido">
-        <h1 className="mapa-titulo">
-          Mapa <br />
-          de <br />
-          Virtudes
-        </h1>
+        <h1 className="mapa-titulo">Mapa de Virtudes</h1>
       </div>
 
-      {islas.map((isla) => (
-        <div
-          key={isla.id}
-          className={`isla-contenedor isla-${isla.id}`}
-          onClick={() => setIslaSeleccionada(isla)}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.transform = "scale(1.1) translateY(-10px)";
-            e.currentTarget.style.filter =
-              "drop-shadow(0 10px 20px rgba(224, 188, 4, 0.6))";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.transform = "scale(1) translateY(0)";
-            e.currentTarget.style.filter =
-              "drop-shadow(0 5px 10px rgba(0, 0, 0, 0.3))";
-          }}
-        >
-          <img
-            src={isla.imagen}
-            alt={isla.nombre}
-            className="isla-imagen"
-          />
-        </div>
-      ))}
+      <div className="islas-grid">
+        {islas.map((isla) => (
+          <div
+            key={isla.id}
+            className={`isla-contenedor isla-${isla.id}`}
+            onClick={() => setIslaSeleccionada(isla)}
+          >
+            <img
+              src={isla.imagen}
+              alt={isla.nombre}
+              className="isla-imagen"
+            />
+          </div>
+        ))}
+      </div>
 
       {islaSeleccionada && (
         <div

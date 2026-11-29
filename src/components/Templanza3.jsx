@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { clientToLogical } from "../fortaleza3/hooks";
 
 // Assets
 import ninoSprites from "../assets/templanza/niño_sprites.png";
@@ -161,11 +162,9 @@ export default function Templanza3() {
     if (gameOver || win) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    
-    // 2) ESCALAR COORDENADA MOUSE A RESOLUCIÓN INTERNA
-    const scaleY = sizeRef.current.h / rect.height;
-    const y = clamp((e.clientY - rect.top) * scaleY, 0, sizeRef.current.h);
+    const pt = clientToLogical(e.clientX, e.clientY, canvas);
+    if (!pt) return;
+    const y = clamp(pt.y, 0, sizeRef.current.h);
 
     const now = performance.now();
     const last = lastPointerRef.current;
@@ -436,17 +435,19 @@ export default function Templanza3() {
     if (!canvas) return;
 
     fitCanvasToContainer();
+    const onPointerDown = (ev) => {
+      canvas.setPointerCapture?.(ev.pointerId);
+      handlePointerMove(ev);
+    };
+
+    canvas.addEventListener("pointerdown", onPointerDown);
     canvas.addEventListener("pointermove", handlePointerMove);
-    canvas.addEventListener("touchmove", (ev) => {
-      if (!ev.touches || ev.touches.length === 0) return;
-      const touch = ev.touches[0];
-      handlePointerMove({ clientY: touch.clientY });
-    }, { passive: true });
 
     function onResize() { fitCanvasToContainer(); }
     window.addEventListener("resize", onResize);
 
     return () => {
+      canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("resize", onResize);
     };
@@ -454,32 +455,30 @@ export default function Templanza3() {
 
   return (
     <div className="tmp3-wrapper">
-      <button className="tmp1-exit-btn" style={{ position: "absolute", top: "20px", left: "20px", zIndex: 100 }} onClick={() => window.location.href = '/feyc/#/templanza'}>
-        ← Salir
-      </button>
-      <h2 style={{ marginBottom: '20px', color: '#a8d8ea' }}>Nivel 3: El Bosque del Silencio</h2>
+      <div className="tmp3-topbar">
+        <button type="button" className="tmp1-exit-btn" onClick={() => navigate("/templanza")}>
+          ← Salir
+        </button>
+        <h2 className="tmp3-titulo">Nivel 2: El Bosque del Silencio</h2>
+      </div>
 
       <div ref={containerRef} className="tmp3-canvas-container">
-        <canvas
-          ref={canvasRef}
-          style={{ display: "block", width: "100%", height: "100%", touchAction: "none", cursor: 'ns-resize' }}
-        />
+        <canvas ref={canvasRef} className="tmp3-canvas" />
 
         {(gameOver || win) && (
           <div className="tmp3-action-container">
-            <button onClick={() => window.location.reload()} style={{ padding: '15px 30px', background: '#44FF44', color: '#000', border: 'none', borderRadius: '8px', fontSize: '18px', fontWeight: 'bold', cursor: 'pointer', fontFamily: 'inherit' }}>
+            <button type="button" className="tmp3-btn-retry" onClick={() => window.location.reload()}>
               Reintentar
             </button>
-            <button onClick={() => navigate("/templanza")} style={{ padding: '15px 30px', background: '#e94560', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '18px', fontWeight: 'bold', cursor: 'pointer', fontFamily: 'inherit' }}>
+            <button type="button" className="tmp3-btn-menu" onClick={() => navigate("/templanza")}>
               Volver al Menú
             </button>
           </div>
         )}
       </div>
-      <p style={{ marginTop: '20px', maxWidth: '800px', textAlign: 'center', lineHeight: '1.6', fontSize: '14px' }}>
-        <strong>Reglas:</strong> El personaje avanza solo. Mueve el cursor arriba y abajo para guiarlo.
-        ¡Cuidado! Si haces movimientos bruscos, perderás Serenidad.
-        Las mariposas intentarán atraerte, ¡resiste la tentación!
+      <p className="tmp3-rules">
+        <strong>Reglas:</strong> El personaje avanza solo. Desliza el cursor o dedo arriba y abajo suavemente.
+        Evita movimientos bruscos y resiste las mariposas.
       </p>
     </div>
   );

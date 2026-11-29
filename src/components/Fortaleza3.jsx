@@ -20,7 +20,13 @@ import {
   drawExitDoor,
 } from "../fortaleza3/entities";
 import { AbyssAudio } from "../fortaleza3/audio";
-import { useGameLoop, useMazeInput } from "../fortaleza3/hooks";
+import {
+  createUnifiedInput,
+  clientToLogical,
+  useGameLoop,
+  useUnifiedInput,
+} from "../fortaleza3/hooks";
+import TouchControls from "../fortaleza3/TouchControls";
 
 function buildSessionState(variantIndex = 0) {
   const level = buildSideLevel(variantIndex);
@@ -34,11 +40,9 @@ function buildSessionState(variantIndex = 0) {
     shadows,
     nextShadowId: shadows.length + 1,
     dissipatedCount: 0,
-    spawnTimer: 3.5, // primer spawn extra tras ~7s
+    spawnTimer: 3.5,
     camera: { x: 0, y: 0 },
-    keys: new Set(),
-    mouse: { x: warrior.pos.x + 120, y: warrior.pos.y - 4, active: false },
-    touchMove: { active: false, dx: 0, dy: 0 },
+    input: createUnifiedInput(warrior.pos.x + 120, warrior.pos.y - 4),
     shake: 0,
     elapsed: 0,
     hudAccum: 0,
@@ -62,6 +66,7 @@ export default function Fortaleza3() {
 
   const [uiPhase, setUiPhase] = useState("start"); // "start" | "playing" | "defeat" | "victory"
   const [muted, setMuted] = useState(false);
+  const [touchDetected, setTouchDetected] = useState(false);
   const [hud, setHud] = useState({
     dissipated: 0,
     elapsed: 0,
@@ -75,7 +80,12 @@ export default function Fortaleza3() {
     };
   }, []);
 
-  useMazeInput(stateRef, canvasRef);
+  const handleTouchDetected = useCallback(() => {
+    setTouchDetected((prev) => (prev ? prev : true));
+  }, []);
+
+  // Controlador híbrido unificado (teclado + mouse con recálculo dinámico ante resize)
+  useUnifiedInput(stateRef, canvasRef, handleTouchDetected);
 
   const launchGame = useCallback(
     (switchVariant = false) => {
@@ -99,7 +109,7 @@ export default function Fortaleza3() {
     audioRef.current?.setMuted(next);
   };
 
-  // Bucle principal a 60 FPS
+  // Bucle principal 60 FPS (resolución lógica fija VIEW_WIDTH x VIEW_HEIGHT)
   const onTick = useCallback((dt, time) => {
     const st = stateRef.current;
     const canvas = canvasRef.current;
@@ -118,7 +128,7 @@ export default function Fortaleza3() {
       particles.update(dt);
       st.shake *= Math.pow(0.86, dt * 60);
 
-      // Seguimiento suave de cámara horizontal con ligero adelanto hacia donde apunta la lámpara
+      // Seguimiento suave de cámara horizontal con adelanto hacia donde apunta la lámpara
       const lookAhead = Math.cos(st.warrior.aim) * 55;
       const targetCamX = Math.max(
         0,
@@ -148,7 +158,7 @@ export default function Fortaleza3() {
       particles.update(dt);
     }
 
-    /* ==================== RENDERIZADO LATERAL ==================== */
+    /* ==================== RENDERIZADO LATERAL PIXEL-PERFECT ==================== */
     ctx.save();
     ctx.clearRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
 
@@ -157,25 +167,14 @@ export default function Fortaleza3() {
     const camX = Math.round(st.camera.x);
     const camY = Math.round(st.camera.y);
 
-    // Capa de mundo desplazada por cámara
+    // 1..5. Mundo desplazado por cámara
     ctx.save();
     ctx.translate(-camX + shakeX, -camY + shakeY);
-
-    // 1. Escenario lateral pre-renderizado (muros de fondo, pisos, plataformas, escaleras)
     ctx.drawImage(st.levelCanvas, 0, 0);
-
-    // 2. Puerta de salida
     drawExitDoor(ctx, st.level.exitPos, time, particles);
-
-    // 3. Partículas de mundo
     particles.draw(ctx, "world");
-
-    // 4. Criaturas de sombra (bajo la capa de oscuridad)
     drawShadows(ctx, st.shadows, time, null);
-
-    // 5. Guerrero / Portador de la lámpara
     drawWarrior(ctx, st.warrior, time, null);
-
     ctx.restore();
 
     // 6. Iluminación dinámica 360° con raycasting contra suelos, techos y muros
@@ -184,7 +183,7 @@ export default function Fortaleza3() {
     drawLightingOverlay(ctx, lightBuf, st, time);
     ctx.restore();
 
-    // 7. Destellos de ojos cercanos en penumbra + partículas luminosas por encima
+    // 7. Destellos cercanos en penumbra + partículas luminosas por encima
     ctx.save();
     ctx.translate(-camX + shakeX, -camY + shakeY);
     drawShadowGlints(ctx, st, time);
@@ -196,75 +195,77 @@ export default function Fortaleza3() {
 
   useGameLoop(uiPhase !== "start", onTick);
 
-  // Soporte táctil (mitad izq: mover/escalar, mitad der: apuntar lámpara 360°)
-  const handleTouch = (e) => {
+  // Apuntado 360° directo mediante toque/drag sobre cualquier punto del lienzo
+  const updateTouchAim = (e) => {
     const canvas = canvasRef.current;
-    if (!canvas || uiPhase !== "playing") return;
-    const rect = canvas.getBoundingClientRect();
     const st = stateRef.current;
-    let moveFound = false;
-
-    for (const t of e.touches) {
-      const relX = (t.clientX - rect.left) / rect.width;
-      const relY = (t.clientY - rect.top) / rect.height;
-      const cx = relX * VIEW_WIDTH;
-      const cy = relY * VIEW_HEIGHT;
-
-      if (relX < 0.42) {
-        moveFound = true;
-        const playerScreenX = st.warrior.pos.x - st.camera.x;
-        const playerScreenY = st.warrior.pos.y - st.camera.y;
-        const dx = cx - playerScreenX;
-        const dy = cy - playerScreenY;
-        const d = Math.hypot(dx, dy) || 1;
-        st.touchMove = { active: true, dx: dx / d, dy: dy / d };
-      } else {
-        st.mouse = { x: cx, y: cy, active: true };
-      }
-    }
-
-    if (!moveFound) st.touchMove.active = false;
+    if (!canvas || !st) return;
+    const pt = clientToLogical(e.clientX, e.clientY, canvas);
+    if (!pt) return;
+    st.input.aimX = pt.x;
+    st.input.aimY = pt.y;
+    st.input.aimActive = true;
   };
 
-  const handleTouchEnd = (e) => {
-    if (e.touches.length === 0) {
-      stateRef.current.touchMove.active = false;
-    }
+  const onCanvasPointerDown = (e) => {
+    if (e.pointerType !== "touch" || uiPhase !== "playing") return;
+    handleTouchDetected();
+    const st = stateRef.current;
+    if (!st) return;
+    st.input.aimPointerId = e.pointerId;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    updateTouchAim(e);
+  };
+
+  const onCanvasPointerMove = (e) => {
+    const st = stateRef.current;
+    if (!st || e.pointerType !== "touch" || e.pointerId !== st.input.aimPointerId) return;
+    updateTouchAim(e);
+  };
+
+  const onCanvasPointerUp = (e) => {
+    const st = stateRef.current;
+    if (!st || e.pointerId !== st.input.aimPointerId) return;
+    st.input.aimPointerId = null;
   };
 
   return (
-    <div className="f3-page">
+    <div className="f3-page" data-touch={touchDetected ? "true" : "false"}>
       <div className="f3-shell">
-        {/* Barra superior minimalista */}
-        <div className="f3-topbar">
-          <div className="f3-topbar-left">
-            <button className="f3-mini-btn" onClick={() => navigate("/fortaleza")}>
+        {/* Barra superior intrínseca autoajustable */}
+        <header className="f3-topbar">
+          <div className="f3-topbar-group">
+            <button type="button" className="f3-mini-btn" onClick={() => navigate("/fortaleza")}>
               ← MENÚ
             </button>
-            <button className="f3-mini-btn" onClick={toggleMute}>
+            <button type="button" className="f3-mini-btn" onClick={toggleMute} aria-label="Sonido">
               {muted ? "🔇" : "🔊"}
             </button>
           </div>
 
-          <div className="f3-topbar-stats">
+          <div className="f3-topbar-group">
             <span className="f3-stat-pill">👁️ {hud.dissipated}</span>
             <span className="f3-stat-pill">⏱️ {hud.elapsed}s</span>
           </div>
-        </div>
+        </header>
 
-        {/* Escenario Side-Scroller */}
-        <div className="f3-stage-wrap">
+        {/* Contenedor proporcional fluido del lienzo (resolución lógica fija) */}
+        <main className="f3-stage-wrap">
           <canvas
             ref={canvasRef}
             width={VIEW_WIDTH}
             height={VIEW_HEIGHT}
             className="f3-canvas"
-            onTouchStart={handleTouch}
-            onTouchMove={handleTouch}
-            onTouchEnd={handleTouchEnd}
+            onPointerDown={onCanvasPointerDown}
+            onPointerMove={onCanvasPointerMove}
+            onPointerUp={onCanvasPointerUp}
+            onPointerCancel={onCanvasPointerUp}
           />
 
-          {/* Pantalla Inicial (sin textos filosóficos ni diálogos) */}
+          {/* Controles táctiles adaptativos (solo visibles en pointer: coarse o tras toque) */}
+          <TouchControls stateRef={stateRef} visible={uiPhase === "playing"} />
+
+          {/* Pantalla Inicial (sin textos motivacionales ni diálogos) */}
           {uiPhase === "start" && (
             <div className="f3-overlay">
               <div className="f3-emblem">🕯️</div>
@@ -273,13 +274,13 @@ export default function Fortaleza3() {
                 <div className="f3-control-badge">A / D · ⬅ ➡</div>
                 <div className="f3-control-badge">W / S · 🪜</div>
                 <div className="f3-control-badge">ESPACIO · ⬆</div>
-                <div className="f3-control-badge">🖱️ 360°</div>
+                <div className="f3-control-badge">🖱️ / 👆 360°</div>
               </div>
               <div className="f3-actions">
-                <button className="f3-btn f3-btn-primary" onClick={() => launchGame(false)}>
+                <button type="button" className="f3-btn f3-btn-primary" onClick={() => launchGame(false)}>
                   ▶ ENTRAR
                 </button>
-                <button className="f3-btn f3-btn-ghost" onClick={() => navigate("/fortaleza")}>
+                <button type="button" className="f3-btn f3-btn-ghost" onClick={() => navigate("/fortaleza")}>
                   ← VOLVER
                 </button>
               </div>
@@ -295,13 +296,13 @@ export default function Fortaleza3() {
                 <span>⏱️ {hud.elapsed}s</span>
               </div>
               <div className="f3-actions">
-                <button className="f3-btn f3-btn-primary" onClick={() => launchGame(false)}>
+                <button type="button" className="f3-btn f3-btn-primary" onClick={() => launchGame(false)}>
                   ↻ REINTENTAR
                 </button>
-                <button className="f3-btn f3-btn-secondary" onClick={() => launchGame(true)}>
+                <button type="button" className="f3-btn f3-btn-secondary" onClick={() => launchGame(true)}>
                   🗺️ OTRA RUTA
                 </button>
-                <button className="f3-btn f3-btn-ghost" onClick={() => navigate("/fortaleza")}>
+                <button type="button" className="f3-btn f3-btn-ghost" onClick={() => navigate("/fortaleza")}>
                   ← SALIR
                 </button>
               </div>
@@ -317,16 +318,16 @@ export default function Fortaleza3() {
                 <span>⏱️ {hud.elapsed}s</span>
               </div>
               <div className="f3-actions">
-                <button className="f3-btn f3-btn-win" onClick={() => launchGame(true)}>
+                <button type="button" className="f3-btn f3-btn-win" onClick={() => launchGame(true)}>
                   🗺️ OTRA RUTA
                 </button>
-                <button className="f3-btn f3-btn-ghost" onClick={() => navigate("/fortaleza")}>
+                <button type="button" className="f3-btn f3-btn-ghost" onClick={() => navigate("/fortaleza")}>
                   ← FORTALEZA
                 </button>
               </div>
             </div>
           )}
-        </div>
+        </main>
       </div>
     </div>
   );

@@ -1,58 +1,40 @@
-/* ========== NAVBAR ========== */
-/* NAVBAR flotante y transparente */
+/* ========== NAVBAR (FLUÍDO E INTRÍNSECO) ========== */
 .navbar {
   position: fixed;
-  top: 20px;
+  top: clamp(0.45rem, 1.5dvh, 1.15rem);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 20px;
-  z-index: 1000;
-  background: rgba(0, 0, 0, 0.4);
-  /* fondo semitransparente */
-  padding: 10px 25px;
-  border-radius: 30px;
-  backdrop-filter: blur(6px);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-
-  /* Flex wrap para evitar desbordamiento en pantallas muy angostas */
   flex-wrap: wrap;
   justify-content: center;
+  align-items: center;
+  gap: clamp(0.65rem, 2dvw, 1.35rem);
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.45);
+  padding: clamp(0.4rem, 1dvh, 0.65rem) clamp(0.85rem, 2.5dvw, 1.6rem);
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35);
   width: max-content;
-  max-width: 90%;
+  max-width: min(94dvw, 40rem);
+  box-sizing: border-box;
 }
 
-/* Botones del navbar */
 .navbar a {
   color: #fff;
   text-decoration: none;
   font-weight: 600;
-  transition: all 0.3s ease;
+  font-size: clamp(0.75rem, 1.5dvw, 1rem);
+  transition: color 0.2s ease, transform 0.2s ease;
   white-space: nowrap;
-  /* Evitar que los textos se rompan feo */
 }
 
 .navbar a:hover {
   color: #f4a261;
-  transform: scale(1.1);
+  transform: scale(1.06);
 }
 
 .navbar a.active {
   color: #e9c46a;
   text-shadow: 0 0 8px rgba(233, 196, 106, 0.8);
-}
-
-/* ===== RESPONSIVE ===== */
-@media (max-width: 600px) {
-  .navbar {
-    top: 10px;
-    padding: 8px 15px;
-    gap: 15px;
-    border-radius: 20px;
-  }
-
-  .navbar a {
-    font-size: 14px;
-    /* Un poco más chico */
-  }
 }

@@ -1,286 +1,42 @@
-/* ========== HÉROES - SCROLL HORIZONTAL CON TARJETAS GIRATORIAS ========== */
+/* ========== HÉROES ARDIENTES (FLUÍDO E INTRÍNSECO) ========== */
 
-/* Contenedor principal */
-.heroes-wrapper {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  min-height: 100vh;
-  padding-top: 100px;
-  /* Ajuste por navbar */
-  background: linear-gradient(135deg, #1a0b2e 0%, #2d1b3d 100%);
-  box-sizing: border-box;
-  /* Importante para padding */
-}
-
-/* Contenedor de scroll horizontal */
-.heroes-scroll {
-  display: flex;
-  gap: 40px;
-  padding: 50px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
-  max-width: 90vw;
-  height: 550px;
-  align-items: center;
-}
-
-/* Scrollbar personalizado */
-.heroes-scroll::-webkit-scrollbar {
-  height: 8px;
-}
-
-.heroes-scroll::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-}
-
-.heroes-scroll::-webkit-scrollbar-thumb {
-  background: rgba(244, 162, 97, 0.5);
-  border-radius: 10px;
-}
-
-.heroes-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(244, 162, 97, 0.8);
-}
-
-/* Tarjeta individual */
-.hero-card {
-  min-width: 350px;
-  width: 350px;
-  height: 500px;
-  perspective: 1000px;
-  scroll-snap-align: center;
-  transition: transform 0.4s ease, opacity 0.4s ease;
-  opacity: 0.5;
-  transform: scale(0.85);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-/* Tarjeta en foco (centro) */
-.hero-card.focus {
-  opacity: 1;
-  transform: scale(1);
-}
-
-/* Efecto hover */
-.hero-card:hover {
-  transform: scale(1.05);
-  opacity: 0.8;
-}
-
-.hero-card.focus:hover {
-  transform: scale(1.1);
-  opacity: 1;
-}
-
-/* Contenedor interno 3D */
-.card-inner {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  transition: transform 0.8s ease-in-out;
-}
-
-/* Rotación al voltear */
-.hero-card.is-flipped .card-inner {
-  transform: rotateY(180deg);
-}
-
-/* Caras de la tarjeta (frontal y trasera) */
-.card-front {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  backface-visibility: hidden;
-  border: 5px solid #e0bc04;
-  box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.4), -5px -5px 15px rgba(0, 0, 0, 0.1);
-  border-radius: 20px;
-  overflow: hidden;
-}
-
-.card-back {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 80%;
-  backface-visibility: hidden;
-  border: 5px solid #e0bc04;
-  box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.4), -5px -5px 15px rgba(0, 0, 0, 0.1);
-  border-radius: 20px;
-  overflow: hidden;
-}
-
-/* Cara frontal - imagen de fondo */
-.card-front {
-  background-size: cover;
-  background-position: center 30%;
-  background-repeat: no-repeat;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 0;
-}
-
-/* Overlay oscuro para legibilidad */
-.card-front::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom,
-      rgba(0, 0, 0, 0.3) 0%,
-      rgba(0, 0, 0, 0.7) 100%);
-  z-index: 1;
-}
-
-/* Cara trasera - color sólido */
-.card-back {
-  background: #8b5d0f;
-  transform: rotateY(180deg);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 70px 0 20px 0;
-}
-
-/* Título en ambas caras */
-.card-title {
-  font-size: 28px;
-  color: #ffffff;
-  font-weight: bold;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
-  position: absolute;
-  top: 20px;
-  left: 20px;
-  right: 20px;
-  z-index: 2;
-  text-align: center;
-  margin: 0;
-}
-
-/* Título en la cara trasera */
-.card-back .card-title {
-  color: #f4a261;
-  font-size: 24px;
-  top: 15px;
-}
-
-/* Subtítulo (virtud) */
-.card-subtitle {
-  font-size: 18px;
-  color: #f4a261;
-  font-weight: 600;
-  text-align: center;
-  position: absolute;
-  bottom: 25px;
-  left: 20px;
-  right: 20px;
-  z-index: 2;
-  background: rgba(0, 0, 0, 0.6);
-  padding: 10px;
-  border-radius: 10px;
-  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.8);
-  margin: 0;
-}
-
-/* Contenido de la cara trasera */
-.card-content {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  padding: 0 20px;
-  text-align: left;
-  color: #fff;
-  overflow-y: auto;
-  max-height: 390px;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-/* Descripción del héroe */
-.hero-description {
-  font-size: 17.2px;
-  line-height: 1.7;
-  color: #e0e0e0;
-  text-align: justify;
-  margin: 0;
-}
-
-/* Frase del héroe */
-.hero-frase {
-  font-style: italic;
-  color: #f4a261;
-  font-size: 15px;
-  padding: 12px;
-  background: rgba(244, 162, 97, 0.15);
-  border-radius: 8px;
-  border-left: 4px solid #f4a261;
-  margin: 5px 0 0 0;
-  text-align: center;
-}
-
-/* Scrollbar del contenido */
-.card-content::-webkit-scrollbar {
-  width: 6px;
-}
-
-.card-content::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-}
-
-.card-content::-webkit-scrollbar-thumb {
-  background: rgba(244, 162, 97, 0.5);
-  border-radius: 10px;
-}
-
-/* ===== TEXTO CONTENIDO - HEADER ===== */
 .texto-contenido {
-  width: 100%;
-  max-width: 1200px;
+  width: min(100%, 75rem);
   margin: 0 auto;
-  padding: 20px;
+  padding: clamp(4.2rem, 10dvh, 6rem) clamp(0.85rem, 3dvw, 1.5rem) clamp(0.5rem, 1.5dvh, 1rem);
   text-align: center;
   position: relative;
   z-index: 20;
+  box-sizing: border-box;
 }
 
 .titulo-heroes {
   font-family: 'Press Start 2P', cursive;
-  font-size: 60px;
+  font-size: clamp(1.15rem, 4.2dvw, 3.2rem);
   color: #ffffff;
   text-shadow: 4px 4px 0 #000;
-  margin-bottom: 10px;
-  letter-spacing: 3px;
-  line-height: 1.2;
+  margin: 0 0 clamp(0.5rem, 1.5dvh, 0.85rem);
+  letter-spacing: clamp(1px, 0.25dvw, 3px);
+  line-height: 1.3;
 }
 
 .subtitulo-heroes {
   font-family: 'Press Start 2P', cursive;
-  font-size: 20px;
+  font-size: clamp(0.55rem, 1.35dvw, 1.05rem);
   color: #f4a261;
-  line-height: 1.5;
-  margin: 20px auto;
-  max-width: 900px;
+  line-height: 1.7;
+  margin: clamp(0.5rem, 1.5dvh, 1rem) auto;
+  max-width: min(100%, 56rem);
 }
 
-/* ===== FILTROS DE VIRTUDES ===== */
+/* Filtros autoajustables */
 .filtros-container {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 0 20px;
-  margin-bottom: 10px;
+  gap: clamp(0.4rem, 1.2dvw, 0.75rem);
+  padding: 0 clamp(0.75rem, 3dvw, 1.5rem);
+  margin-bottom: clamp(0.4rem, 1dvh, 0.75rem);
   z-index: 20;
 }
 
@@ -288,219 +44,251 @@
   background: linear-gradient(135deg, #2d1b4e 0%, #1a1a2e 100%);
   color: #fff;
   border: 2px solid #6c5ce7;
-  padding: 12px 20px;
-  border-radius: 25px;
+  padding: clamp(0.45rem, 1.1dvh, 0.75rem) clamp(0.65rem, 1.6dvw, 1.25rem);
+  border-radius: 999px;
   cursor: pointer;
   font-family: 'Press Start 2P', cursive;
-  font-size: 10px;
-  transition: all 0.3s ease;
+  font-size: clamp(0.44rem, 1dvw, 0.65rem);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
 }
 
 .filtro-btn:hover {
   background: linear-gradient(135deg, #6c5ce7 0%, #a855f7 100%);
-  transform: translateY(-3px);
-  box-shadow: 0 6px 20px rgba(108, 92, 231, 0.4);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(108, 92, 231, 0.4);
 }
 
 .filtro-btn.activo {
   background: linear-gradient(135deg, #f4a261 0%, #e76f51 100%);
   border-color: #ffd700;
   color: #fff;
-  transform: scale(1.05);
-  box-shadow: 0 6px 20px rgba(244, 162, 97, 0.5);
+  transform: scale(1.04);
+  box-shadow: 0 6px 18px rgba(244, 162, 97, 0.5);
 }
 
-/* Contador de héroes */
 .contador-heroes {
   text-align: center;
   color: #f4a261;
   font-family: 'Press Start 2P', cursive;
-  font-size: 10px;
-  margin: 5px 0 10px 0;
+  font-size: clamp(0.48rem, 1.05dvw, 0.65rem);
+  margin: 0.35rem 0 0.5rem;
   text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
   z-index: 20;
 }
 
-/* Mensaje cuando no hay héroes */
+/* Carrusel fluido */
+.heroes-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  padding: clamp(0.5rem, 2dvh, 1.5rem) 0 clamp(2rem, 5dvh, 3.5rem);
+  box-sizing: border-box;
+}
+
+.heroes-scroll {
+  display: flex;
+  gap: clamp(1rem, 3dvw, 2.5rem);
+  padding: clamp(1rem, 3dvh, 2.5rem) clamp(1rem, 4dvw, 3rem);
+  overflow-x: auto;
+  overflow-y: visible;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  max-width: min(96dvw, 82rem);
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.heroes-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+.heroes-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+.heroes-scroll::-webkit-scrollbar-thumb {
+  background: rgba(244, 162, 97, 0.5);
+  border-radius: 10px;
+}
+.heroes-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 162, 97, 0.8);
+}
+
+/* Tarjeta intrínseca con Container Queries */
+.hero-card {
+  width: clamp(15.5rem, 76dvw, 21.5rem);
+  min-width: clamp(15.5rem, 76dvw, 21.5rem);
+  aspect-ratio: 7 / 10;
+  perspective: 1000px;
+  scroll-snap-align: center;
+  transition: transform 0.35s ease, opacity 0.35s ease;
+  opacity: 0.58;
+  transform: scale(0.88);
+  cursor: pointer;
+  flex-shrink: 0;
+  container-type: inline-size;
+}
+
+.hero-card.focus {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (hover: hover) {
+  .hero-card:hover {
+    transform: scale(1.03);
+    opacity: 0.9;
+  }
+  .hero-card.focus:hover {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+.card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.75s ease-in-out;
+}
+
+.hero-card.is-flipped .card-inner {
+  transform: rotateY(180deg);
+}
+
+.card-front,
+.card-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  border: clamp(3px, 1.4cqi, 5px) solid #e0bc04;
+  box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.45);
+  border-radius: 16px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.card-front {
+  background-size: cover;
+  background-position: center 30%;
+  background-repeat: no-repeat;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.card-front::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0.72) 100%);
+  z-index: 1;
+}
+
+.card-back {
+  background: #8b5d0f;
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(2.8rem, 16cqi, 4.2rem) clamp(0.75rem, 5cqi, 1.25rem) 1rem;
+}
+
+.card-title {
+  font-size: clamp(0.95rem, 7cqi, 1.55rem);
+  color: #ffffff;
+  font-weight: bold;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.85);
+  position: absolute;
+  top: clamp(0.6rem, 4cqi, 1.1rem);
+  left: clamp(0.6rem, 4cqi, 1.1rem);
+  right: clamp(0.6rem, 4cqi, 1.1rem);
+  z-index: 2;
+  text-align: center;
+  margin: 0;
+}
+
+.card-back .card-title {
+  color: #f4a261;
+  font-size: clamp(0.88rem, 6.2cqi, 1.35rem);
+}
+
+.card-subtitle {
+  font-size: clamp(0.78rem, 5cqi, 1.08rem);
+  color: #f4a261;
+  font-weight: 600;
+  text-align: center;
+  position: absolute;
+  bottom: clamp(0.75rem, 5cqi, 1.4rem);
+  left: clamp(0.6rem, 4cqi, 1.1rem);
+  right: clamp(0.6rem, 4cqi, 1.1rem);
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.62);
+  padding: clamp(0.45rem, 2.5cqi, 0.65rem);
+  border-radius: 10px;
+  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.8);
+  margin: 0;
+}
+
+.card-content {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.5rem, 3cqi, 0.9rem);
+  text-align: left;
+  color: #fff;
+  overflow-y: auto;
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.hero-description {
+  font-size: clamp(0.8rem, 4.6cqi, 1.02rem);
+  line-height: 1.65;
+  color: #f1f1f1;
+  text-align: left;
+  margin: 0;
+}
+
+.hero-frase {
+  font-style: italic;
+  color: #f4a261;
+  font-size: clamp(0.75rem, 4.2cqi, 0.94rem);
+  padding: clamp(0.5rem, 3cqi, 0.75rem);
+  background: rgba(244, 162, 97, 0.16);
+  border-radius: 8px;
+  border-left: 4px solid #f4a261;
+  margin: 0;
+  text-align: center;
+}
+
+.card-content::-webkit-scrollbar {
+  width: 6px;
+}
+.card-content::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+.card-content::-webkit-scrollbar-thumb {
+  background: rgba(244, 162, 97, 0.5);
+  border-radius: 10px;
+}
+
 .no-heroes {
   display: flex;
   justify-content: center;
   align-items: center;
   width: 100%;
-  min-height: 300px;
+  min-height: 16rem;
 }
 
 .no-heroes p {
   color: #f4a261;
   font-family: 'Press Start 2P', cursive;
-  font-size: 14px;
+  font-size: clamp(0.65rem, 1.5dvw, 0.9rem);
   text-align: center;
-}
-
-/* ===== RESPONSIVE ===== */
-
-@media (max-width: 1024px) {
-
-  /* Ajuste para tablets y pantallas medianas */
-  .heroes-scroll {
-    max-width: 100%;
-    padding: 20px;
-  }
-}
-
-/* ===== RESPONSIVE 768px ===== */
-@media (max-width: 768px) {
-  .titulo-heroes {
-    font-size: 36px;
-    letter-spacing: 2px;
-  }
-
-  .subtitulo-heroes {
-    font-size: 14px;
-    padding: 0 20px;
-  }
-
-  .hero-card {
-    min-width: 80vw;
-    width: 80vw;
-    height: 450px;
-  }
-
-  .heroes-scroll {
-    height: auto;
-    padding: 20px 10px;
-    gap: 20px;
-  }
-
-  .heroes-wrapper {
-    padding-top: 80px;
-    min-height: auto;
-  }
-}
-
-/* ===== RESPONSIVE 480px ===== */
-@media (max-width: 480px) {
-
-  /* Header y títulos */
-  .texto-contenido {
-    padding: 10px;
-    margin-top: 60px;
-  }
-
-  .titulo-heroes {
-    font-size: 20px;
-    /* ← AHORA SÍ FUNCIONA */
-    letter-spacing: 1px;
-    margin-bottom: 10px;
-  }
-
-  .subtitulo-heroes {
-    font-size: 9px;
-    line-height: 1.6;
-    padding: 0 10px;
-  }
-
-  /* Filtros más compactos */
-  .filtros-container {
-    padding: 10px 5px;
-    gap: 6px;
-  }
-
-  .filtro-btn {
-    padding: 6px 10px;
-    font-size: 6px;
-  }
-
-  .contador-heroes {
-    font-size: 8px;
-    margin: 5px 0 10px 0;
-  }
-
-  /* Wrapper SIN overflow hidden para permitir scroll */
-  .heroes-wrapper {
-    min-height: auto;
-    height: auto;
-    padding-top: 20px;
-    overflow: visible;
-    /* ← IMPORTANTE */
-  }
-
-  /* Tarjetas más pequeñas */
-  .hero-card {
-    min-width: 85vw;
-    width: 85vw;
-    height: 400px;
-  }
-
-  .heroes-scroll {
-    padding: 15px 10px;
-    gap: 15px;
-    height: auto;
-  }
-
-  /* Títulos de tarjetas */
-  .card-title {
-    font-size: 16px;
-    top: 10px;
-    left: 10px;
-    right: 10px;
-  }
-
-  .card-back .card-title {
-    font-size: 14px;
-    top: 10px;
-  }
-
-  .card-subtitle {
-    font-size: 12px;
-    bottom: 15px;
-    padding: 8px;
-  }
-
-  /* Contenido trasero */
-  .card-back {
-    padding-top: 50px;
-  }
-
-  .card-content {
-    padding: 0 15px;
-    max-height: 300px;
-  }
-
-  .hero-description {
-    font-size: 16px;
-    line-height: 1.5;
-  }
-
-  .hero-frase {
-    font-size: 14px;
-    padding: 8px;
-  }
-}
-
-/* ===== RESPONSIVE 360px (móviles pequeños) ===== */
-@media (max-width: 360px) {
-  .titulo-heroes {
-    font-size: 16px;
-  }
-
-  .subtitulo-heroes {
-    font-size: 8px;
-  }
-
-  .hero-card {
-    min-width: 90vw;
-    width: 90vw;
-    height: 380px;
-  }
-
-  .hero-description {
-    font-size: 14px;
-  }
-
-  .filtro-btn {
-    padding: 5px 8px;
-    font-size: 5px;
-  }
 }
