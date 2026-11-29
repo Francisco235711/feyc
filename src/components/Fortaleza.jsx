@@ -24,10 +24,10 @@ const NIVELES_FORTALEZA = [
     id: 3,
     titulo: "El Abismo de las Sombras",
     descripcion: "Valentía. Enfrenta tus miedos de frente en la cueva oscura para que se disipen.",
-    icono: "👤",
+    icono: "🕯️",
     dificultad: "Difícil",
     ruta: "/fortaleza/3",
-    bloqueado: true
+    bloqueado: false
   }
 ];
 

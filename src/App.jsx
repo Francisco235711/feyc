@@ -11,6 +11,7 @@ import Justicia from "./components/Justicia";
 import Fortaleza from "./components/Fortaleza";
 import Fortaleza1 from "./components/Fortaleza1";
 import Fortaleza2 from "./components/Fortaleza2";
+import Fortaleza3 from "./components/Fortaleza3";
 import Templanza from "./components/Templanza";
 import Templanza1 from "./components/Templanza1";
 import Templanza3 from "./components/Templanza3";
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="/fortaleza" element={<Fortaleza />} />
         <Route path="/fortaleza/1" element={<Fortaleza1 />} />
         <Route path="/fortaleza/2" element={<Fortaleza2 />} />
+        <Route path="/fortaleza/3" element={<Fortaleza3 />} />
         <Route path="/templanza" element={<Templanza />} />
         <Route path="/templanza/1" element={<Templanza1 />} />
         <Route path="/templanza/3" element={<Templanza3 />} />

@@ -1,0 +1,241 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+/* ════════════ JUEGO 3: EL ABISMO DE LAS SOMBRAS ════════════ */
+
+.f3-page {
+  min-height: 100dvh;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5.5rem 16px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: #060711;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' shape-rendering='crispEdges'%3E%3Crect x='2' y='2' width='2' height='2' fill='%2313172e'/%3E%3Crect x='14' y='4' width='2' height='2' fill='%231c1a38'/%3E%3Crect x='26' y='2' width='2' height='2' fill='%23281d42'/%3E%3Crect x='38' y='6' width='2' height='2' fill='%2313172e'/%3E%3Crect x='8' y='12' width='2' height='2' fill='%23ffd166' fill-opacity='0.22'/%3E%3Crect x='20' y='14' width='2' height='2' fill='%231c1a38'/%3E%3Crect x='32' y='12' width='2' height='2' fill='%239333ea' fill-opacity='0.24'/%3E%3Crect x='44' y='16' width='2' height='2' fill='%2313172e'/%3E%3Crect x='4' y='24' width='2' height='2' fill='%23281d42'/%3E%3Crect x='16' y='22' width='2' height='2' fill='%2313172e'/%3E%3Crect x='28' y='26' width='2' height='2' fill='%23e63946' fill-opacity='0.18'/%3E%3Crect x='40' y='24' width='2' height='2' fill='%231c1a38'/%3E%3Crect x='10' y='34' width='2' height='2' fill='%231c1a38'/%3E%3Crect x='22' y='36' width='2' height='2' fill='%23ffd166' fill-opacity='0.18'/%3E%3Crect x='34' y='34' width='2' height='2' fill='%23281d42'/%3E%3Crect x='46' y='38' width='2' height='2' fill='%2313172e'/%3E%3Crect x='2' y='44' width='2' height='2' fill='%239333ea' fill-opacity='0.2'/%3E%3Crect x='14' y='42' width='2' height='2' fill='%2313172e'/%3E%3Crect x='26' y='44' width='2' height='2' fill='%231c1a38'/%3E%3Crect x='38' y='46' width='2' height='2' fill='%23281d42'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #060711 0%, #0b0d1f 55%, #120c21 100%);
+  background-size: 64px 64px, 100% 100%;
+  background-repeat: repeat, no-repeat;
+  image-rendering: pixelated;
+  font-family: 'Press Start 2P', monospace;
+  color: #f3f4f6;
+}
+
+.f3-page button {
+  font-family: 'Press Start 2P', monospace;
+}
+
+.f3-shell {
+  width: 100%;
+  max-width: 928px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.f3-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.f3-topbar-left,
+.f3-topbar-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.f3-mini-btn {
+  padding: 8px 12px;
+  font-size: 9px;
+  color: #f3f4f6;
+  background: rgba(14, 17, 36, 0.94);
+  border: 3px solid #2d365c;
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 #000;
+  cursor: pointer;
+  transition: transform 0.12s steps(2), border-color 0.12s;
+}
+
+.f3-mini-btn:hover {
+  border-color: #ffd166;
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 #000;
+}
+
+.f3-stat-pill {
+  padding: 8px 12px;
+  font-size: 9.5px;
+  color: #ffd166;
+  background: rgba(14, 17, 36, 0.94);
+  border: 3px solid #2d365c;
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 #000;
+}
+
+.f3-stage-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 912 / 576;
+  background: #04050c;
+  border: 4px solid #2d365c;
+  border-radius: 4px;
+  box-shadow: 8px 8px 0 #000;
+  overflow: hidden;
+  user-select: none;
+}
+
+.f3-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* Overlays minimalistas */
+.f3-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 24px;
+  text-align: center;
+  background-color: rgba(6, 7, 17, 0.92);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' shape-rendering='crispEdges'%3E%3Crect x='4' y='4' width='2' height='2' fill='%231d2342'/%3E%3Crect x='24' y='12' width='2' height='2' fill='%23ffd166' fill-opacity='0.2'/%3E%3Crect x='38' y='28' width='2' height='2' fill='%239333ea' fill-opacity='0.22'/%3E%3Crect x='14' y='38' width='2' height='2' fill='%231d2342'/%3E%3C/svg%3E");
+  background-size: 64px 64px;
+  z-index: 10;
+}
+
+.f3-overlay-defeat {
+  background-color: rgba(18, 5, 12, 0.9);
+}
+
+.f3-overlay-victory {
+  background-color: rgba(6, 18, 16, 0.9);
+}
+
+.f3-emblem {
+  font-size: 2.8rem;
+  filter: drop-shadow(0 0 12px rgba(255, 209, 102, 0.55));
+}
+
+.f3-title {
+  margin: 0;
+  font-size: clamp(1.05rem, 2.6vw, 1.55rem);
+  line-height: 1.55;
+  color: #ffd166;
+  text-shadow: 4px 4px 0 #000;
+}
+
+.f3-title-danger {
+  color: #ff5e5e;
+}
+
+.f3-title-win {
+  color: #3ddc84;
+}
+
+.f3-controls-grid {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.f3-control-badge {
+  padding: 10px 14px;
+  font-size: 9.5px;
+  color: #cbd5e1;
+  background: rgba(18, 22, 46, 0.92);
+  border: 3px solid #2d365c;
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 #000;
+}
+
+.f3-result-row {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 12px 20px;
+  font-size: 11px;
+  color: #f8fafc;
+  background: rgba(14, 17, 36, 0.92);
+  border: 3px solid #2d365c;
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 #000;
+}
+
+.f3-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.f3-btn {
+  padding: 13px 20px;
+  font-size: 10.5px;
+  border-radius: 4px;
+  border: 3px solid #000;
+  box-shadow: 4px 4px 0 #000;
+  cursor: pointer;
+  transition: transform 0.12s steps(2), box-shadow 0.12s steps(2);
+}
+
+.f3-btn:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #000;
+}
+
+.f3-btn-primary {
+  background: linear-gradient(135deg, #ff7b00, #ffd166);
+  color: #0b0d1a;
+  border-color: #fff;
+}
+
+.f3-btn-secondary {
+  background: #273157;
+  color: #f8fafc;
+  border-color: #5b6ba3;
+}
+
+.f3-btn-win {
+  background: linear-gradient(135deg, #3ddc84, #ffd166);
+  color: #08130c;
+  border-color: #fff;
+}
+
+.f3-btn-ghost {
+  background: rgba(14, 17, 36, 0.92);
+  color: #cbd5e1;
+  border-color: #3f4770;
+}
+
+@media (max-width: 640px) {
+  .f3-page {
+    padding: 4.8rem 8px 16px;
+  }
+
+  .f3-mini-btn,
+  .f3-stat-pill {
+    font-size: 8px;
+    padding: 6px 8px;
+  }
+
+  .f3-btn {
+    font-size: 9px;
+    padding: 10px 14px;
+  }
+}
