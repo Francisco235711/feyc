@@ -329,26 +329,19 @@
   will-change: transform;
 }
 
-.f3-touch-jump {
-  pointer-events: auto;
-  width: clamp(3rem, 10.5cqi, 4.5rem);
-  height: clamp(3rem, 10.5cqi, 4.5rem);
-  border-radius: 50%;
-  background: rgba(14, 18, 38, 0.46);
-  border: 2px solid rgba(255, 209, 102, 0.45);
-  color: rgba(255, 209, 102, 0.9);
-  font-size: clamp(0.8rem, 2.5cqi, 1.15rem);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
-  touch-action: none;
-  cursor: pointer;
+.f3-touch-aim {
+  width: clamp(3.6rem, 12cqi, 5.4rem);
+  height: clamp(3.6rem, 12cqi, 5.4rem);
+  border-color: rgba(255, 209, 102, 0.52);
 }
 
-.f3-touch-jump:active {
-  background: rgba(255, 209, 102, 0.35);
-  transform: scale(0.94);
+.f3-touch-aim .f3-pad-arrow {
+  font-size: clamp(0.38rem, 1.15cqi, 0.55rem);
+}
+
+.f3-touch-aim-knob {
+  background: rgba(255, 224, 130, 0.78);
+  box-shadow: 0 0 10px rgba(255, 209, 102, 0.65), 0 2px 6px rgba(0, 0, 0, 0.65);
 }
 
 /* ════════════ PANTALLA COMPLETA MÓVIL HORIZONTAL (pointer: coarse) ════════════ */

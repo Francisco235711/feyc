@@ -8,7 +8,7 @@ import { useEffect } from "react";
 export function createUnifiedInput(initialAimX = 240, initialAimY = 360) {
   return {
     keys: new Set(),
-    pad: { x: 0, y: 0, jump: false },
+    pad: { x: 0, y: 0 },
     // Salida unificada que consumen las físicas del jugador
     moveX: 0,
     moveY: 0,
@@ -16,8 +16,8 @@ export function createUnifiedInput(initialAimX = 240, initialAimY = 360) {
     aimX: initialAimX,
     aimY: initialAimY,
     aimActive: false,
-    // Rastreo de puntero táctil para apuntar 360° en el canvas sin interferir con el pad
-    aimPointerId: null,
+    // Ángulo 360° fijado por el joystick derecho de linterna (null cuando controla el mouse)
+    aimAngle: null,
   };
 }
 
@@ -36,7 +36,7 @@ export function syncUnifiedInput(input) {
 
   input.moveX = Math.max(-1, Math.min(1, mx));
   input.moveY = Math.max(-1, Math.min(1, my));
-  input.jump = k.has("Space") || input.pad.jump;
+  input.jump = k.has("Space");
 }
 
 /**
@@ -113,6 +113,7 @@ export function useUnifiedInput(stateRef, canvasRef, onTouchDetected) {
       st.input.aimX = pt.x;
       st.input.aimY = pt.y;
       st.input.aimActive = true;
+      st.input.aimAngle = null;
     };
 
     const onKeyDown = (e) => {
@@ -138,8 +139,6 @@ export function useUnifiedInput(stateRef, canvasRef, onTouchDetected) {
       st.input.keys.clear();
       st.input.pad.x = 0;
       st.input.pad.y = 0;
-      st.input.pad.jump = false;
-      st.input.aimPointerId = null;
       syncUnifiedInput(st.input);
     };
 

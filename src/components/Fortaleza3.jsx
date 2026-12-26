@@ -30,7 +30,6 @@ import { markFortalezaLevelCompleted } from "../data/fortalezaProgress";
 import RotateDeviceOverlay, { useRequiresLandscape } from "./RotateDeviceOverlay";
 import {
   createUnifiedInput,
-  clientToLogical,
   useGameLoop,
   useUnifiedInput,
 } from "../fortaleza3/hooks";
@@ -266,40 +265,6 @@ export default function Fortaleza3() {
 
   useGameLoop(uiPhase !== "start" && !needsLandscape, onTick);
 
-  // Apuntado 360° directo mediante toque/drag sobre cualquier punto del lienzo
-  const updateTouchAim = (e) => {
-    const canvas = canvasRef.current;
-    const st = stateRef.current;
-    if (!canvas || !st) return;
-    const pt = clientToLogical(e.clientX, e.clientY, canvas);
-    if (!pt) return;
-    st.input.aimX = pt.x;
-    st.input.aimY = pt.y;
-    st.input.aimActive = true;
-  };
-
-  const onCanvasPointerDown = (e) => {
-    if (e.pointerType !== "touch" || uiPhase !== "playing") return;
-    handleTouchDetected();
-    const st = stateRef.current;
-    if (!st) return;
-    st.input.aimPointerId = e.pointerId;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    updateTouchAim(e);
-  };
-
-  const onCanvasPointerMove = (e) => {
-    const st = stateRef.current;
-    if (!st || e.pointerType !== "touch" || e.pointerId !== st.input.aimPointerId) return;
-    updateTouchAim(e);
-  };
-
-  const onCanvasPointerUp = (e) => {
-    const st = stateRef.current;
-    if (!st || e.pointerId !== st.input.aimPointerId) return;
-    st.input.aimPointerId = null;
-  };
-
   return (
     <div className="f3-page" data-touch={touchDetected ? "true" : "false"}>
       <div className="f3-shell">
@@ -338,10 +303,6 @@ export default function Fortaleza3() {
             width={VIEW_WIDTH}
             height={VIEW_HEIGHT}
             className="f3-canvas"
-            onPointerDown={onCanvasPointerDown}
-            onPointerMove={onCanvasPointerMove}
-            onPointerUp={onCanvasPointerUp}
-            onPointerCancel={onCanvasPointerUp}
           />
 
           {/* Controles táctiles adaptativos (solo visibles en pointer: coarse o tras toque) */}
@@ -356,7 +317,7 @@ export default function Fortaleza3() {
                 <div className="f3-control-badge">A / D · ⬅ ➡</div>
                 <div className="f3-control-badge">W / S · 🪜</div>
                 <div className="f3-control-badge">ESPACIO · ⬆</div>
-                <div className="f3-control-badge">🖱️ / 👆 360°</div>
+                <div className="f3-control-badge">🖱️ / 🕹️ 360°</div>
               </div>
               <div className="f3-actions">
                 <button

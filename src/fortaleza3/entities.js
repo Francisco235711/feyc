@@ -323,9 +323,14 @@ export function updateWarrior(state, dt, particles) {
     }
   }
 
-  // Apuntado 360° en coordenadas de mundo (cursor o toque lógico + cámara)
+  // Apuntado 360° (joystick táctil derecho en móvil o cursor + cámara en PC)
   const origin = getLanternOrigin(w, level);
-  if (input.aimActive) {
+  if (typeof input.aimAngle === "number") {
+    w.aim = input.aimAngle;
+    if (Math.abs(Math.cos(w.aim)) > 0.15) {
+      w.facingDir = Math.cos(w.aim) >= 0 ? 1 : -1;
+    }
+  } else if (input.aimActive) {
     const worldAimX = input.aimX + camera.x;
     const worldAimY = input.aimY + camera.y;
     w.aim = Math.atan2(worldAimY - origin.y, worldAimX - origin.x);
