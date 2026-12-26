@@ -199,21 +199,12 @@ export default function Fortaleza2() {
     hits: 0,
     blocks: 0,
     exhaustsCount: 0,
-    showGrid: false,         // Estado de la cuadrícula
   });
-
-  const [showGridState, setShowGridState] = useState(false);
 
   /* --- Mensajes en pantalla --- */
   const say = useCallback((text, ms = 2500, color = "#ffd166") => {
     G.current.msg = { text, until: performance.now() + ms, color };
   }, []);
-
-  const toggleGrid = () => {
-    const next = !G.current.showGrid;
-    G.current.showGrid = next;
-    setShowGridState(next);
-  };
 
   /* --- Cargar Imágenes --- */
   useEffect(() => {
@@ -1058,32 +1049,6 @@ export default function Fortaleza2() {
         ctx.fillRect(0, 0, W, H);
       }
 
-      // --- 10. Cuadrícula de Coordenadas para Ajuste (showGrid) ---
-      if (g.showGrid) {
-        ctx.strokeStyle = "rgba(255, 60, 60, 0.4)";
-        ctx.lineWidth = 1;
-        ctx.fillStyle = "rgba(255, 90, 90, 0.85)";
-        ctx.font = "bold 8px 'Press Start 2P', monospace";
-
-        // Líneas verticales
-        for (let x = 50; x < W; x += 50) {
-          ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x, H);
-          ctx.stroke();
-          ctx.fillText(`X:${x}`, x + 2, 10);
-        }
-
-        // Líneas horizontales
-        for (let y = 50; y < H; y += 50) {
-          ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(W, y);
-          ctx.stroke();
-          ctx.fillText(`Y:${y}`, 2, y - 2);
-        }
-      }
-
       ctx.restore();
     };
 
@@ -1149,14 +1114,11 @@ export default function Fortaleza2() {
             ← Menú
           </button>
 
-          {/* Botón de Sonido y Cuadrícula */}
+          {/* Botón de Sonido */}
           {started && (
             <div className="f2-top-controls">
               <button type="button" className="f2-sound-toggle-btn" onClick={toggleMute}>
                 {soundMuted ? "🔇 Mudo" : "🔊 Sonido"}
-              </button>
-              <button type="button" className="f2-grid-toggle-btn" onClick={toggleGrid}>
-                {showGridState ? "📐 Red: ON" : "📐 Red: OFF"}
               </button>
             </div>
           )}

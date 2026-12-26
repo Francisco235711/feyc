@@ -66,8 +66,7 @@
 }
 
 .f2-exit-btn,
-.f2-sound-toggle-btn,
-.f2-grid-toggle-btn {
+.f2-sound-toggle-btn {
   padding: clamp(0.32rem, 0.85dvh, 0.52rem) clamp(0.5rem, 1.3dvw, 0.85rem);
   border-radius: 4px;
   font-size: clamp(0.44rem, 1.05dvw, 0.6rem);
@@ -86,8 +85,7 @@
 
 @media (hover: hover) {
   .f2-exit-btn:hover,
-  .f2-sound-toggle-btn:hover,
-  .f2-grid-toggle-btn:hover {
+  .f2-sound-toggle-btn:hover {
     background: #1b264d;
     border-color: #ff7b00;
     color: #fff;
@@ -608,8 +606,7 @@
   }
 
   .f2-exit-btn,
-  .f2-sound-toggle-btn,
-  .f2-grid-toggle-btn {
+  .f2-sound-toggle-btn {
     pointer-events: auto;
     background: rgba(13, 18, 40, 0.78);
     padding: 0.28rem 0.5rem;
@@ -636,7 +633,7 @@
   }
 
   .f2-message {
-    top: 36%;
+    display: none;
   }
 
   .f2-screen-overlay {

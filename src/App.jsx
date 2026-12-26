@@ -18,6 +18,13 @@ import Templanza3 from "./components/Templanza3";
 import Templanza4 from "./components/Templanza4";
 import "./index.css";
 import sabioImg from "./assets/sabio1.png";
+import {
+  isFullscreenSupported,
+  isDocumentFullscreen,
+  shouldAttemptMobileFullscreen,
+  enterMobileFullscreen,
+  exitMobileFullscreen,
+} from "./data/fullscreen";
 
 const MOBILE_GAME_ROUTES = new Set([
   "/fortaleza/1",
@@ -29,14 +36,93 @@ const MOBILE_GAME_ROUTES = new Set([
   "/templanza/4",
 ]);
 
+const LANDSCAPE_GAME_ROUTES = new Set([
+  "/fortaleza/2",
+  "/fortaleza/3",
+  "/justicia",
+  "/templanza/1",
+  "/templanza/3",
+  "/templanza/4",
+]);
+
+const EXIT_BUTTON_SELECTOR =
+  ".f2-exit-btn, .f3-mini-btn, .fenix-exit-btn, .tmp1-exit-btn, .just-exit-btn, .rotate-exit-btn";
+
 function AppContent() {
   const [showChatbot, setShowChatbot] = useState(false);
   const location = useLocation();
   const isGameRoute = MOBILE_GAME_ROUTES.has(location.pathname);
+  const requiresLandscape = LANDSCAPE_GAME_ROUTES.has(location.pathname);
 
   useEffect(() => {
     if (isGameRoute) setShowChatbot(false);
   }, [isGameRoute]);
+
+  useEffect(() => {
+    if (!isGameRoute) {
+      exitMobileFullscreen();
+      return undefined;
+    }
+    const isTouchDevice =
+      typeof window !== "undefined" &&
+      Boolean(window.matchMedia?.("(pointer: coarse), (hover: none)").matches);
+    if (!isTouchDevice || !isFullscreenSupported(document)) {
+      return undefined;
+    }
+
+    let enteredForOrientation = false;
+    let lastIsLandscape = window.innerWidth > window.innerHeight;
+
+    const tryEnter = () => {
+      if (enteredForOrientation) return;
+      const ok = shouldAttemptMobileFullscreen({
+        isGameRoute: true,
+        requiresLandscape,
+        isTouchDevice: true,
+        width: window.innerWidth,
+        height: window.innerHeight,
+        alreadyFullscreen: isDocumentFullscreen(document),
+      });
+      if (!ok) return;
+      enterMobileFullscreen(document).then((entered) => {
+        if (entered || isDocumentFullscreen(document)) {
+          enteredForOrientation = true;
+        }
+      });
+    };
+
+    const handleOrientation = () => {
+      lastIsLandscape = window.innerWidth > window.innerHeight;
+      enteredForOrientation = false;
+      tryEnter();
+    };
+
+    const handleResize = () => {
+      const nowLandscape = window.innerWidth > window.innerHeight;
+      if (nowLandscape !== lastIsLandscape) {
+        lastIsLandscape = nowLandscape;
+        enteredForOrientation = false;
+        tryEnter();
+      }
+    };
+
+    const handleUserGesture = (e) => {
+      if (e?.target?.closest?.(EXIT_BUTTON_SELECTOR)) return;
+      tryEnter();
+    };
+
+    window.addEventListener("orientationchange", handleOrientation);
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("click", handleUserGesture, true);
+    window.addEventListener("pointerup", handleUserGesture, true);
+
+    return () => {
+      window.removeEventListener("orientationchange", handleOrientation);
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("click", handleUserGesture, true);
+      window.removeEventListener("pointerup", handleUserGesture, true);
+    };
+  }, [location.pathname, isGameRoute, requiresLandscape]);
 
   return (
     <div className={isGameRoute ? "app-shell app-shell-game" : "app-shell"}>
