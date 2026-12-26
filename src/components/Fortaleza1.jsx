@@ -2,6 +2,13 @@ import React, { useRef, useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { clientToLogical } from "../fortaleza3/hooks";
 import { markFortalezaLevelCompleted } from "../data/fortalezaProgress";
+import {
+  getScreenOrientationAngle,
+  extractLateralTiltDegrees,
+  extractAccelerometerTiltDegrees,
+  normalizeTiltForce,
+  smoothTilt,
+} from "../data/gyroscope";
 import "../design/fortaleza.css";
 
 // Importar las nuevas imágenes de la Esfera y Fénix
@@ -165,6 +172,7 @@ export default function Fortaleza1() {
   const [started, setStarted] = useState(false);
   const [won, setWon] = useState(false);
   const [gyro, setGyro] = useState(false);
+  const [sensorSource, setSensorSource] = useState(null); // null | 'waiting' | 'gyro' | 'accel' | 'denied' | 'unsupported'
   const [touchDetected, setTouchDetected] = useState(false);
 
   /* ---------- Precarga de las Nuevas Imágenes ---------- */
@@ -394,28 +402,92 @@ export default function Fortaleza1() {
   }, [say]);
 
   /* ============================================================
-     GYRO
+     GYRO + RESPALDO ACELERÓMETRO (para celulares sin giroscopio)
      ============================================================ */
   const gyroHandlerRef = useRef(null);
+  const motionHandlerRef = useRef(null);
+  const hasOrientationDataRef = useRef(false);
 
   const enableGyro = useCallback(async () => {
     try {
-      if (gyroHandlerRef.current) {
+      if (gyroHandlerRef.current || motionHandlerRef.current) {
         setGyro(true);
         return;
       }
-      if (typeof DeviceOrientationEvent !== "undefined" &&
-          typeof DeviceOrientationEvent.requestPermission === "function") {
-        const perm = await DeviceOrientationEvent.requestPermission();
-        if (perm !== "granted") return;
+
+      const hasOrientationApi = typeof DeviceOrientationEvent !== "undefined";
+      const hasMotionApi = typeof DeviceMotionEvent !== "undefined";
+      if (!hasOrientationApi && !hasMotionApi) {
+        setSensorSource("unsupported");
+        return;
       }
-      const handler = (e) => {
-        G.current.input.tilt = clamp((e.gamma || 0) / 25, -1, 1);
-      };
-      gyroHandlerRef.current = handler;
-      window.addEventListener("deviceorientation", handler);
+
+      let grantedAny = false;
+      let askedAny = false;
+
+      if (hasOrientationApi && typeof DeviceOrientationEvent.requestPermission === "function") {
+        askedAny = true;
+        try {
+          const perm = await DeviceOrientationEvent.requestPermission();
+          if (perm === "granted") grantedAny = true;
+        } catch { /* permiso orientación no disponible */ }
+      }
+
+      if (hasMotionApi && typeof DeviceMotionEvent.requestPermission === "function") {
+        askedAny = true;
+        try {
+          const perm = await DeviceMotionEvent.requestPermission();
+          if (perm === "granted") grantedAny = true;
+        } catch { /* permiso movimiento no disponible */ }
+      }
+
+      if (askedAny && !grantedAny) {
+        setSensorSource("denied");
+        return;
+      }
+
+      let reportedSource = null;
+
+      if (hasOrientationApi) {
+        const orientationHandler = (e) => {
+          const deg = extractLateralTiltDegrees(e, getScreenOrientationAngle(window));
+          if (deg === null) return;
+          hasOrientationDataRef.current = true;
+          if (reportedSource !== "gyro") {
+            reportedSource = "gyro";
+            setSensorSource("gyro");
+          }
+          const target = normalizeTiltForce(deg);
+          G.current.input.tilt = smoothTilt(G.current.input.tilt, target, 0.35);
+        };
+        gyroHandlerRef.current = orientationHandler;
+        window.addEventListener("deviceorientation", orientationHandler);
+      }
+
+      if (hasMotionApi) {
+        const motionHandler = (e) => {
+          if (hasOrientationDataRef.current) return;
+          const deg = extractAccelerometerTiltDegrees(
+            e.accelerationIncludingGravity,
+            getScreenOrientationAngle(window)
+          );
+          if (deg === null) return;
+          if (reportedSource !== "accel") {
+            reportedSource = "accel";
+            setSensorSource("accel");
+          }
+          const target = normalizeTiltForce(deg);
+          G.current.input.tilt = smoothTilt(G.current.input.tilt, target, 0.35);
+        };
+        motionHandlerRef.current = motionHandler;
+        window.addEventListener("devicemotion", motionHandler);
+      }
+
       setGyro(true);
-    } catch { /* dispositivo sin giroscopio */ }
+      setSensorSource("waiting");
+    } catch {
+      setSensorSource("unsupported");
+    }
   }, []);
 
   useEffect(() => {
@@ -424,6 +496,12 @@ export default function Fortaleza1() {
         window.removeEventListener("deviceorientation", gyroHandlerRef.current);
         gyroHandlerRef.current = null;
       }
+      if (motionHandlerRef.current) {
+        window.removeEventListener("devicemotion", motionHandlerRef.current);
+        motionHandlerRef.current = null;
+      }
+      hasOrientationDataRef.current = false;
+      G.current.input.tilt = 0;
     };
   }, []);
 
@@ -442,6 +520,7 @@ export default function Fortaleza1() {
     };
     g.input.left = false;
     g.input.right = false;
+    g.input.tilt = 0;
     g.cameraAlt = 0;
     g.shake = 0;
     g.resBounces = 0;
@@ -1117,10 +1196,35 @@ export default function Fortaleza1() {
             <button type="button" onClick={startOrResetGame} disabled={!assetsLoaded} className="fenix-start-btn">
               {assetsLoaded ? "🕊️ Comenzar el Ascenso" : "Cargando imágenes..."}
             </button>
-            {assetsLoaded && !gyro && (
+            {assetsLoaded && !gyro && sensorSource !== "denied" && sensorSource !== "unsupported" && (
               <button type="button" onClick={enableGyro} className="fenix-gyro-btn">
-                📱 Activar Giroscopio (opcional)
+                📱 Activar Sensor de Inclinación (opcional)
               </button>
+            )}
+            {sensorSource === "accel" && (
+              <p className="fenix-sensor-status fenix-sensor-status-active">
+                ✅ Inclinación activa (Acelerómetro)
+              </p>
+            )}
+            {sensorSource === "gyro" && (
+              <p className="fenix-sensor-status fenix-sensor-status-active">
+                ✅ Inclinación activa (Giroscopio)
+              </p>
+            )}
+            {sensorSource === "waiting" && (
+              <p className="fenix-sensor-status fenix-sensor-status-warn">
+                ⏳ Esperando sensor... inclina el celular
+              </p>
+            )}
+            {sensorSource === "denied" && (
+              <p className="fenix-sensor-status fenix-sensor-status-warn">
+                ⚠️ Permiso de sensor denegado (usa los botones)
+              </p>
+            )}
+            {sensorSource === "unsupported" && (
+              <p className="fenix-sensor-status fenix-sensor-status-warn">
+                ⚠️ Sin sensor de inclinación (usa los botones)
+              </p>
             )}
             <button type="button" onClick={() => navigate("/fortaleza")} className="fenix-gyro-btn fenix-gyro-btn-back">
               🏠 Volver a Fortaleza

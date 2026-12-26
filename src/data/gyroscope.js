@@ -66,3 +66,33 @@ export function smoothTilt(prev, target, alpha = 0.35) {
   const next = p + (t - p) * alpha;
   return Math.max(-1, Math.min(1, next));
 }
+
+/**
+ * Calcula los grados de inclinación lateral a partir del acelerómetro
+ * (DeviceMotionEvent.accelerationIncludingGravity) como respaldo en dispositivos
+ * sin giroscopio físico (ej. Samsung Galaxy A06).
+ * Negativo = inclinar a la izquierda, positivo = inclinar a la derecha.
+ */
+export function extractAccelerometerTiltDegrees(accel, screenAngle) {
+  const x = accel?.x;
+  const y = accel?.y;
+  const z = accel?.z;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
+  if (Math.hypot(x, y, z) < 0.5) return null;
+
+  const angle = normalizeScreenAngle(screenAngle);
+  if (angle === 90) {
+    const polarity = (x + z) >= 0 ? 1 : -1;
+    return polarity * Math.atan2(y, Math.hypot(x, z)) * (180 / Math.PI);
+  }
+  if (angle === 270) {
+    const polarity = (-x + z) >= 0 ? 1 : -1;
+    return (-polarity) * Math.atan2(y, Math.hypot(x, z)) * (180 / Math.PI);
+  }
+  if (angle === 180) {
+    const polarity = (-y + z) >= 0 ? 1 : -1;
+    return polarity * Math.atan2(x, Math.hypot(y, z)) * (180 / Math.PI);
+  }
+  const polarity = (y + z) >= 0 ? 1 : -1;
+  return (-polarity) * Math.atan2(x, Math.hypot(y, z)) * (180 / Math.PI);
+}

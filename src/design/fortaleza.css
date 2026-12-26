@@ -627,6 +627,21 @@
   color: var(--ft-pri);
 }
 
+.fenix-sensor-status {
+  margin: 0;
+  font-size: clamp(0.42rem, 2.1cqi, 0.56rem);
+  line-height: 1.5;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.fenix-sensor-status-active {
+  color: var(--ft-sec);
+}
+
+.fenix-sensor-status-warn {
+  color: var(--ft-text-light);
+}
+
 @media (hover: hover) {
   .fenix-gyro-btn:hover,
   .fenix-win-btn-secondary:hover {
