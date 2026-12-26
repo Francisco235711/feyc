@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { clientToLogical } from "../fortaleza3/hooks";
+import { markFortalezaLevelCompleted } from "../data/fortalezaProgress";
 import "../design/fortaleza.css";
 
 // Importar las nuevas imágenes de la Esfera y Fénix
@@ -395,18 +396,35 @@ export default function Fortaleza1() {
   /* ============================================================
      GYRO
      ============================================================ */
+  const gyroHandlerRef = useRef(null);
+
   const enableGyro = useCallback(async () => {
     try {
+      if (gyroHandlerRef.current) {
+        setGyro(true);
+        return;
+      }
       if (typeof DeviceOrientationEvent !== "undefined" &&
           typeof DeviceOrientationEvent.requestPermission === "function") {
         const perm = await DeviceOrientationEvent.requestPermission();
         if (perm !== "granted") return;
       }
-      window.addEventListener("deviceorientation", (e) => {
+      const handler = (e) => {
         G.current.input.tilt = clamp((e.gamma || 0) / 25, -1, 1);
-      });
+      };
+      gyroHandlerRef.current = handler;
+      window.addEventListener("deviceorientation", handler);
       setGyro(true);
     } catch { /* dispositivo sin giroscopio */ }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (gyroHandlerRef.current) {
+        window.removeEventListener("deviceorientation", gyroHandlerRef.current);
+        gyroHandlerRef.current = null;
+      }
+    };
   }, []);
 
   /* ============================================================
@@ -504,6 +522,7 @@ export default function Fortaleza1() {
       if (p.alt >= GOAL_ALTITUDE && !g.wonTriggered) {
         g.wonTriggered = true;
         g.running = false;
+        markFortalezaLevelCompleted(1);
         setWon(true);
         return;
       }

@@ -9,8 +9,13 @@ export default function BarraProgreso() {
 
   useEffect(() => {
     const actualizarProgreso = () => {
-      const data = JSON.parse(localStorage.getItem("virtudes-completadas") || "[]");
-      setCompletadas(data);
+      try {
+        const parsed = JSON.parse(localStorage.getItem("virtudes-completadas") || "[]");
+        const unique = Array.isArray(parsed) ? Array.from(new Set(parsed)) : [];
+        setCompletadas(unique);
+      } catch {
+        setCompletadas([]);
+      }
     };
 
     actualizarProgreso();
@@ -28,7 +33,7 @@ export default function BarraProgreso() {
 
   const porcentaje = (completadas.length / virtudesData.length) * 100;
 
-  if (location.pathname !== "/mapa") return null;
+  if (location.pathname !== "/mapa" && location.pathname !== "/") return null;
   return (
     <>
       <div className="barra-progreso-container">
@@ -56,7 +61,10 @@ export default function BarraProgreso() {
         <button
           onClick={() => {
             localStorage.removeItem("virtudes-completadas");
-            localStorage.removeItem("prudencia-progreso", "justicia-progreso", "templanza-progreso", "fortaleza-progreso"); // Borrar progreso de Prudencia
+            localStorage.removeItem("prudencia-progreso");
+            localStorage.removeItem("justicia-progreso");
+            localStorage.removeItem("templanza-progreso");
+            localStorage.removeItem("fortaleza-progreso");
             setCompletadas([]);
             window.dispatchEvent(new Event("storage")); // Notificar cambios
           }}

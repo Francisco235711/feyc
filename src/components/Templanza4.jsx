@@ -1,5 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from "react-router-dom";
+import { markTemplanzaLevelCompleted } from "../data/templanzaProgress";
+import RotateDeviceOverlay, { useRequiresLandscape } from "./RotateDeviceOverlay";
+import {
+  getScreenOrientationAngle,
+  extractLateralTiltDegrees,
+  normalizeTiltForce,
+  smoothTilt,
+} from "../data/gyroscope";
 import "../design/templanza.css";
 
 // Imágenes
@@ -100,10 +108,12 @@ function useWindSystem(isActive) {
 // ============================================
 export default function Templanza4() {
   const navigate = useNavigate();
+  const needsLandscape = useRequiresLandscape();
   const [gameState, setGameState] = useState('playing'); // 'playing' | 'lost' | 'won'
   const [angle, setAngle] = useState(0);
   const [timeLeft, setTimeLeft] = useState(PHYSICS_CONFIG.SURVIVAL_TIME);
   const [fallY, setFallY] = useState(0);
+  const [gyroStatus, setGyroStatus] = useState('off'); // 'off' | 'active' | 'denied' | 'unsupported'
 
   // Animación de caída al perder
   useEffect(() => {
@@ -134,40 +144,28 @@ export default function Templanza4() {
   const instabilityRef = useRef(0);
   const rafRef = useRef(null);
   const lastFrameRef = useRef(performance.now());
-  const startGameRef = useRef(performance.now());
+  const elapsedSecRef = useRef(0);
+  const gyroTiltRef = useRef(0);
+  const gyroHandlerRef = useRef(null);
+  const lastGyroSampleRef = useRef({ force: 0, time: 0 });
 
-  const isActive = gameState === 'playing';
+  const isActive = gameState === 'playing' && !needsLandscape;
+  const isActiveRef = useRef(isActive);
+  useEffect(() => {
+    isActiveRef.current = isActive;
+    if (!isActive) gyroTiltRef.current = 0;
+  }, [isActive]);
+  useEffect(() => {
+    if (gameState === 'won') markTemplanzaLevelCompleted(3);
+  }, [gameState]);
   const { windForce, pattern } = useWindSystem(isActive);
   const windForceRef = useRef(0);
   useEffect(() => { windForceRef.current = windForce; }, [windForce]);
 
   // ============================================
-  // INPUT: TECLADO Y TOUCH
+  // INPUT: TECLADO, TOUCH Y GIROSCOPIO
   // ============================================
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'ArrowLeft') {
-        if (!keysRef.current.left) registerInput(-1);
-        keysRef.current.left = true;
-      }
-      if (e.key === 'ArrowRight') {
-        if (!keysRef.current.right) registerInput(1);
-        keysRef.current.right = true;
-      }
-    };
-    const handleKeyUp = (e) => {
-      if (e.key === 'ArrowLeft') keysRef.current.left = false;
-      if (e.key === 'ArrowRight') keysRef.current.right = false;
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
-  }, []);
-
-  const registerInput = (dir) => {
+  const registerInput = useCallback((dir) => {
     const now = performance.now();
     const last = lastInputRef.current;
     const dt = now - last.time;
@@ -179,7 +177,127 @@ export default function Templanza4() {
       instabilityRef.current = Math.min(1, instabilityRef.current + 0.1);
     }
     lastInputRef.current = { dir, time: now, switches: last.switches + 1 };
-  };
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        if (!keysRef.current.left) registerInput(-1);
+        keysRef.current.left = true;
+      }
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        if (!keysRef.current.right) registerInput(1);
+        keysRef.current.right = true;
+      }
+    };
+    const handleKeyUp = (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keysRef.current.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keysRef.current.right = false;
+    };
+    const handleBlur = () => {
+      keysRef.current.left = false;
+      keysRef.current.right = false;
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleBlur);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleBlur);
+    };
+  }, [registerInput]);
+
+  const detachGyroListener = useCallback(() => {
+    if (gyroHandlerRef.current) {
+      window.removeEventListener('deviceorientation', gyroHandlerRef.current);
+      gyroHandlerRef.current = null;
+    }
+    gyroTiltRef.current = 0;
+    lastGyroSampleRef.current = { force: 0, time: 0 };
+  }, []);
+
+  const attachGyroListener = useCallback((waitForValidReading = false) => {
+    if (gyroHandlerRef.current) return;
+    let activated = !waitForValidReading;
+
+    const handler = (e) => {
+      const screenAngle = getScreenOrientationAngle(window);
+      const deg = extractLateralTiltDegrees(e, screenAngle);
+      if (deg === null) return;
+
+      if (!activated) {
+        activated = true;
+        setGyroStatus('active');
+      }
+
+      if (!isActiveRef.current) {
+        gyroTiltRef.current = 0;
+        return;
+      }
+
+      const nextForce = normalizeTiltForce(deg);
+      gyroTiltRef.current = smoothTilt(gyroTiltRef.current, nextForce, 0.35);
+
+      const now = performance.now();
+      const last = lastGyroSampleRef.current;
+      if (
+        Math.sign(nextForce) !== 0 &&
+        Math.sign(last.force) !== 0 &&
+        Math.sign(nextForce) !== Math.sign(last.force) &&
+        Math.abs(nextForce - last.force) > 0.85 &&
+        now - last.time < 150
+      ) {
+        instabilityRef.current = Math.min(1, instabilityRef.current + 0.12);
+      }
+      lastGyroSampleRef.current = { force: nextForce, time: now };
+    };
+
+    gyroHandlerRef.current = handler;
+    window.addEventListener('deviceorientation', handler);
+  }, []);
+
+  // Autoactivación segura en móviles sin diálogo de permiso (ej. Android Chrome)
+  useEffect(() => {
+    const isTouchDevice =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(pointer: coarse), (hover: none)').matches);
+    if (
+      isTouchDevice &&
+      typeof DeviceOrientationEvent !== 'undefined' &&
+      typeof DeviceOrientationEvent.requestPermission !== 'function'
+    ) {
+      attachGyroListener(true);
+    }
+    return () => {
+      detachGyroListener();
+    };
+  }, [attachGyroListener, detachGyroListener]);
+
+  const toggleGyro = useCallback(async () => {
+    if (gyroStatus === 'active') {
+      detachGyroListener();
+      setGyroStatus('off');
+      return;
+    }
+    if (typeof DeviceOrientationEvent === 'undefined') {
+      setGyroStatus('unsupported');
+      return;
+    }
+    try {
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const perm = await DeviceOrientationEvent.requestPermission();
+        if (perm !== 'granted') {
+          setGyroStatus('denied');
+          return;
+        }
+      }
+      attachGyroListener(false);
+      setGyroStatus('active');
+    } catch {
+      setGyroStatus('unsupported');
+    }
+  }, [gyroStatus, attachGyroListener, detachGyroListener]);
 
   const handleTouchStart = (dir) => {
     if (dir === -1) {
@@ -202,12 +320,13 @@ export default function Templanza4() {
   useEffect(() => {
     if (!isActive) return;
 
-    startGameRef.current = performance.now();
     lastFrameRef.current = performance.now();
 
     const loop = (now) => {
+      const elapsedDelta = Math.min(0.05, (now - lastFrameRef.current) / 1000);
       const dt = Math.min(32, now - lastFrameRef.current) / 16.666; // delta normalizado a 60fps
       lastFrameRef.current = now;
+      elapsedSecRef.current += elapsedDelta;
 
       // 1. Decaer inestabilidad gradualmente
       instabilityRef.current = Math.max(0, instabilityRef.current - 0.005 * dt);
@@ -217,9 +336,9 @@ export default function Templanza4() {
       const currentAngle = angleRef.current;
       const gravityForce = Math.sin(currentAngle * Math.PI / 180) * PHYSICS_CONFIG.GRAVITY;
       const wind = windForceRef.current;
-      let playerInput = 0;
-      if (keysRef.current.left) playerInput -= PHYSICS_CONFIG.PLAYER_FORCE;
-      if (keysRef.current.right) playerInput += PHYSICS_CONFIG.PLAYER_FORCE;
+      const buttonDir = (keysRef.current.right ? 1 : 0) - (keysRef.current.left ? 1 : 0);
+      const controlDir = buttonDir !== 0 ? buttonDir : gyroTiltRef.current;
+      let playerInput = Math.max(-1, Math.min(1, controlDir)) * PHYSICS_CONFIG.PLAYER_FORCE;
 
       playerInput /= instabilityMul;
       const totalForce = (gravityForce + wind + playerInput) * instabilityMul;
@@ -231,9 +350,8 @@ export default function Templanza4() {
       // 4. Sincronizar con estado React (para render)
       setAngle(angleRef.current);
 
-      // 5. Tiempo restante
-      const elapsed = (now - startGameRef.current) / 1000;
-      const remaining = Math.max(0, PHYSICS_CONFIG.SURVIVAL_TIME - elapsed);
+      // 5. Tiempo restante (conservado si se pausa por rotación)
+      const remaining = Math.max(0, PHYSICS_CONFIG.SURVIVAL_TIME - elapsedSecRef.current);
       setTimeLeft(remaining);
 
       // 6. Condiciones de fin
@@ -262,8 +380,11 @@ export default function Templanza4() {
     angleRef.current = 0;
     angularVelocityRef.current = 0;
     instabilityRef.current = 0;
+    elapsedSecRef.current = 0;
     lastInputRef.current = { dir: 0, time: 0, switches: 0 };
     keysRef.current = { left: false, right: false };
+    gyroTiltRef.current = 0;
+    lastGyroSampleRef.current = { force: 0, time: 0 };
     setAngle(0);
     setTimeLeft(PHYSICS_CONFIG.SURVIVAL_TIME);
     setGameState('playing');
@@ -302,6 +423,20 @@ export default function Templanza4() {
       <div className="tmp4-bottom-actions">
         <button className="tmp1-exit-btn" onClick={() => navigate('/templanza')}>
           ← Salir
+        </button>
+        <button
+          type="button"
+          className={`tmp4-gyro-btn${gyroStatus === 'active' ? ' tmp4-gyro-btn-active' : ''}${gyroStatus === 'denied' || gyroStatus === 'unsupported' ? ' tmp4-gyro-btn-warn' : ''}`}
+          onClick={toggleGyro}
+          aria-pressed={gyroStatus === 'active'}
+        >
+          {gyroStatus === 'active'
+            ? '📱 Giro: ON'
+            : gyroStatus === 'denied'
+              ? '📱 Sin permiso'
+              : gyroStatus === 'unsupported'
+                ? '📱 Sin sensor'
+                : '📱 Giroscopio'}
         </button>
       </div>
 
@@ -360,18 +495,22 @@ export default function Templanza4() {
       {/* Controles táctiles en pantalla para móviles */}
       <div className="tmp4-touch-controls">
         <button
+          type="button"
           className="tmp4-touch-btn"
           onPointerDown={() => handleTouchStart(-1)}
           onPointerUp={() => handleTouchEnd(-1)}
           onPointerLeave={() => handleTouchEnd(-1)}
+          onPointerCancel={() => handleTouchEnd(-1)}
         >
           ←
         </button>
         <button
+          type="button"
           className="tmp4-touch-btn"
           onPointerDown={() => handleTouchStart(1)}
           onPointerUp={() => handleTouchEnd(1)}
           onPointerLeave={() => handleTouchEnd(1)}
+          onPointerCancel={() => handleTouchEnd(1)}
         >
           →
         </button>
@@ -416,6 +555,7 @@ export default function Templanza4() {
           </div>
         </div>
       )}
+      <RotateDeviceOverlay active={needsLandscape} onExit={() => navigate('/templanza')} />
     </div>
   );
 }

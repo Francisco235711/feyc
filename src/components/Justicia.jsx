@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { gameData, recursosImg } from '../data/justiciaData';
+import RotateDeviceOverlay, { useRequiresLandscape } from './RotateDeviceOverlay';
 import '../design/justicia.css';
 
 // --- COMPONENTE: BARRA DE RECURSOS ---
@@ -43,6 +45,8 @@ const BarraRecursos = ({ recursos, onDragStart, onRecursoClick, recursoSeleccion
 
 // --- COMPONENTE PRINCIPAL ---
 export default function Justicia() {
+    const navigate = useNavigate();
+    const needsLandscape = useRequiresLandscape();
     const [nivelIdx, setNivelIdx] = useState(0);
     const [showIntro, setShowIntro] = useState(true);
     const [infoFamilia, setInfoFamilia] = useState(null);
@@ -272,21 +276,31 @@ export default function Justicia() {
         <div className="juego-container" onClick={() => setRecursoSeleccionado(null)}>
 
 
-            {/* Selector de niveles (Modo Repaso) */}
-            {isAlreadyCompleted && !gameFinished && (
-                <div className="selector-niveles" onClick={e => e.stopPropagation()}>
-                    <span>🏆 Modo Repaso: </span>
-                    {gameData.niveles.map((n, i) => (
-                        <button
-                            key={n.id}
-                            className={`btn-nivel-select ${i === nivelIdx ? 'activo' : ''}`}
-                            onClick={() => cambiarNivel(i)}
-                        >
-                            {i + 1}
-                        </button>
-                    ))}
-                </div>
-            )}
+            <div className="just-top-left" onClick={(e) => e.stopPropagation()}>
+                <button
+                    type="button"
+                    className="just-exit-btn"
+                    onClick={() => navigate('/')}
+                >
+                    ← Mapa
+                </button>
+
+                {/* Selector de niveles (Modo Repaso) */}
+                {isAlreadyCompleted && !gameFinished && (
+                    <div className="selector-niveles">
+                        <span>🏆 Modo Repaso: </span>
+                        {gameData.niveles.map((n, i) => (
+                            <button
+                                key={n.id}
+                                className={`btn-nivel-select ${i === nivelIdx ? 'activo' : ''}`}
+                                onClick={() => cambiarNivel(i)}
+                            >
+                                {i + 1}
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
 
             <BarraRecursos
                 recursos={recursosMano}
@@ -302,34 +316,41 @@ export default function Justicia() {
                 </button>
             )}
 
-            <div className="aldea-mapa" style={{ backgroundImage: `url(${nivel.fondo})` }}>
-                {nivel.familias.map(fam => (
+            <div className="aldea-mapa">
+                <div className="aldea-viewport">
                     <div
-                        key={fam.id}
-                        className="casa-wrapper"
-                        style={{ left: `${fam.x}%`, top: `${fam.y}%`, cursor: isAlreadyCompleted ? 'default' : 'pointer' }}
-                        onClick={(e) => handleCasaClick(e, fam)}
-                        onDragOver={e => e.preventDefault()}
-                        onDrop={e => handleDrop(e, fam.id)}
+                        className="aldea-escena"
+                        style={{ backgroundImage: `url(${nivel.fondo})` }}
                     >
-                        {/* Burbujas de recursos (Ahora se muestran rellenas en modo repaso) */}
-                        <div className="burbuja-recursos" onClick={e => e.stopPropagation()}>
-                            {asignaciones[fam.id] && Object.entries(asignaciones[fam.id]).map(([t, c]) => (
-                                <span key={t} onClick={(e) => handleRemoveResource(e, fam.id, t)} title="Recurso asignado">
-                                    <img src={recursosImg[t]} alt={t} />
-                                    {c}
-                                </span>
-                            ))}
-                        </div>
-                        <div className="casa-visual">
-                            <img src={fam.sprite} className="casa-sprite" alt={fam.nombre} />
-                            {fam.personaje && (
-                                <img src={fam.personaje} className="personaje-sprite" alt="Personaje" />
-                            )}
-                        </div>
-                        <span className="casa-nombre">{fam.nombre}</span>
+                        {nivel.familias.map(fam => (
+                            <div
+                                key={fam.id}
+                                className="casa-wrapper"
+                                style={{ left: `${fam.x}%`, top: `${fam.y}%`, cursor: isAlreadyCompleted ? 'default' : 'pointer' }}
+                                onClick={(e) => handleCasaClick(e, fam)}
+                                onDragOver={e => e.preventDefault()}
+                                onDrop={e => handleDrop(e, fam.id)}
+                            >
+                                {/* Burbujas de recursos (Ahora se muestran rellenas en modo repaso) */}
+                                <div className="burbuja-recursos" onClick={e => e.stopPropagation()}>
+                                    {asignaciones[fam.id] && Object.entries(asignaciones[fam.id]).map(([t, c]) => (
+                                        <span key={t} onClick={(e) => handleRemoveResource(e, fam.id, t)} title="Recurso asignado">
+                                            <img src={recursosImg[t]} alt={t} />
+                                            {c}
+                                        </span>
+                                    ))}
+                                </div>
+                                <div className="casa-visual">
+                                    <img src={fam.sprite} className="casa-sprite" alt={fam.nombre} />
+                                    {fam.personaje && (
+                                        <img src={fam.personaje} className="personaje-sprite" alt="Personaje" />
+                                    )}
+                                </div>
+                                <span className="casa-nombre">{fam.nombre}</span>
+                            </div>
+                        ))}
                     </div>
-                ))}
+                </div>
             </div>
 
             {/* Modal Intro (Solo si NO está completado y NO estamos viendo bienvenida) */}
@@ -421,6 +442,7 @@ export default function Justicia() {
                     </div>
                 </div>
             )}
+            <RotateDeviceOverlay active={needsLandscape} onExit={() => navigate('/')} />
         </div>
     );
 }

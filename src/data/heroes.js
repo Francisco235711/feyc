@@ -16,7 +16,7 @@ import CarloAcutisImg from "../assets/heroes/carlo_acutis.png";
 import JuanPabloiiImg from "../assets/heroes/juan_pablo_ii.png";
 import JobImg from "../assets/heroes/job.png";
 import EliasImg from "../assets/heroes/elias.png";
-import NoeImg from "../assets/heroes/noe.png";
+import NoeImg from "../assets/heroes/Noe.png";
 import AbrahamImg from "../assets/heroes/abraham.png";
 
 

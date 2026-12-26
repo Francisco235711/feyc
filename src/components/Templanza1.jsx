@@ -1,4 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { markTemplanzaLevelCompleted } from '../data/templanzaProgress';
+import RotateDeviceOverlay, { useRequiresLandscape } from './RotateDeviceOverlay';
+import '../design/templanza.css';
 import ninoSprites from "../assets/templanza/niño_sprites.png";
 import cieloImg from "../assets/templanza/cielo.png";
 import ciudadImg from "../assets/templanza/ciudad.png";
@@ -138,13 +142,15 @@ const useKeyboard = () => {
   return keys;
 };
 
-const useTrafficLight = (difficultyConfig) => {
+const useTrafficLight = (difficultyConfig, isRunning = true) => {
   const [lightState, setLightState] = useState(LIGHT_STATES.VERDE);
   const [isFakeOut, setIsFakeOut] = useState(false);
   const timerRef = useRef();
+  const fakeTimerRef = useRef();
 
   const scheduleNext = useCallback((currentState) => {
     clearTimeout(timerRef.current);
+    clearTimeout(fakeTimerRef.current);
 
     const config = difficultyConfig || { verdeRange: [2000, 4000], amarilloDuration: 1000, rojoRange: [1500, 2500], fakeOutChance: 0 };
     
@@ -153,7 +159,7 @@ const useTrafficLight = (difficultyConfig) => {
       timerRef.current = setTimeout(() => {
         setIsFakeOut(true);
         setLightState(LIGHT_STATES.AMARILLO);
-        setTimeout(() => {
+        fakeTimerRef.current = setTimeout(() => {
           setLightState(LIGHT_STATES.VERDE);
           setIsFakeOut(false);
           scheduleNext(LIGHT_STATES.VERDE);
@@ -178,12 +184,20 @@ const useTrafficLight = (difficultyConfig) => {
     }, duration);
   }, [difficultyConfig]);
 
-  useEffect(() => { 
-    if (difficultyConfig) {
-      scheduleNext(LIGHT_STATES.VERDE); 
+  useEffect(() => {
+    if (!isRunning) {
+      clearTimeout(timerRef.current);
+      clearTimeout(fakeTimerRef.current);
+      return undefined;
     }
-    return () => clearTimeout(timerRef.current); 
-  }, [scheduleNext, difficultyConfig]);
+    if (difficultyConfig) {
+      scheduleNext(LIGHT_STATES.VERDE);
+    }
+    return () => {
+      clearTimeout(timerRef.current);
+      clearTimeout(fakeTimerRef.current);
+    };
+  }, [scheduleNext, difficultyConfig, isRunning]);
 
   return { lightState, isFakeOut };
 };
@@ -192,6 +206,8 @@ const useTrafficLight = (difficultyConfig) => {
 // COMPONENTE PRINCIPAL
 // ============================================
 const Templanza1 = () => {
+  const navigate = useNavigate();
+  const needsLandscape = useRequiresLandscape();
   const canvasRef = useRef(null);
 
   // Referencias a las imágenes
@@ -203,15 +219,16 @@ const Templanza1 = () => {
   const [assetsLoaded, setAssetsLoaded] = useState(false);
   const keys = useKeyboard();
   const { difficultyLevel, setDifficultyLevel, getConfig } = useAdaptiveDifficulty();
+  const difficultyRef = useRef(difficultyLevel);
+  useEffect(() => { difficultyRef.current = difficultyLevel; }, [difficultyLevel]);
   const currentConfig = useMemo(() => getConfig(), [getConfig]);
-  const { lightState, isFakeOut } = useTrafficLight(currentConfig);
-  const isFakeOutRef = useRef(false);
-  useEffect(() => { isFakeOutRef.current = isFakeOut; }, [isFakeOut]);
-
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
   const [perfectCount, setPerfectCount] = useState(0);
   const [gamePhase, setGamePhase] = useState('playing');
+  const { lightState, isFakeOut } = useTrafficLight(currentConfig, !needsLandscape && gamePhase === 'playing');
+  const isFakeOutRef = useRef(false);
+  useEffect(() => { isFakeOutRef.current = isFakeOut; }, [isFakeOut]);
   const [message, setMessage] = useState('');
   const [combo, setCombo] = useState(0);
   const comboRef = useRef(0);
@@ -374,18 +391,19 @@ const Templanza1 = () => {
     if (p.x > CONFIG.CANVAS_WIDTH - 120 && !p.hasWon) {
       p.hasWon = true;
       p.state = PLAYER_STATES.CELEBRATING;
-      
-      // En vez de terminar el juego, pasamos de nivel
+      const lvl = difficultyRef.current;
+
       setTimeout(() => {
-        setScore(s => s + 500 * difficultyLevel); // Dar puntos al completar el nivel
-        setDifficultyLevel(prev => Math.min(prev + 1, 5));
-        
-        // Mostrar mensaje de nivel
-        setDifficultyLevel(prev => {
-          setMessage(`¡NIVEL ${Math.min(prev, 5)}!`);
-          setTimeout(() => setMessage(''), 1500);
-          return prev;
-        });
+        setScore(s => s + 500 * lvl);
+        if (lvl >= 5) {
+          markTemplanzaLevelCompleted(1);
+          setGamePhase('win');
+          return;
+        }
+        const nextLevel = lvl + 1;
+        setDifficultyLevel(nextLevel);
+        setMessage(`¡NIVEL ${nextLevel}!`);
+        setTimeout(() => setMessage(''), 1500);
 
         // Reset player
         p.x = 50;
@@ -485,13 +503,13 @@ const Templanza1 = () => {
       );
       ctx.restore();
     }
-  }, [gamePhase, assetsLoaded]));
+  }, [gamePhase, assetsLoaded]), { isRunning: !needsLandscape });
 
   return (
     <div className="tmp1-wrapper">
       {/* Botón de salir y barra lateral izquierda */}
       <div className="tmp1-sidebar">
-        <button className="tmp1-exit-btn" onClick={() => window.location.href = '/feyc/#/templanza'}>
+        <button className="tmp1-exit-btn" onClick={() => navigate('/templanza')}>
           ← Salir
         </button>
         <div className="tmp1-hud-side">
@@ -557,7 +575,10 @@ const Templanza1 = () => {
           <div className="tmp1-go">
             <h2>GAME OVER</h2>
             <p>Puntaje Final: {score}</p>
-            <button className="tmp1-reintentar-btn" onClick={() => window.location.reload()}>Reintentar</button>
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button className="tmp1-reintentar-btn" onClick={() => window.location.reload()}>Reintentar</button>
+              <button className="tmp1-exit-btn" onClick={() => navigate('/templanza')}>Volver al Menú</button>
+            </div>
           </div>
         )}
 
@@ -565,10 +586,14 @@ const Templanza1 = () => {
           <div className="tmp1-go">
             <h2 style={{ color: '#44FF44' }}>¡NIVEL SUPERADO!</h2>
             <p>Puntaje: {score} | Perfectos: {perfectCount}</p>
-            <button className="tmp1-reintentar-btn" onClick={() => window.location.reload()}>Jugar de nuevo</button>
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button className="tmp1-reintentar-btn" onClick={() => window.location.reload()}>Jugar de nuevo</button>
+              <button className="tmp1-exit-btn" onClick={() => navigate('/templanza')}>Volver al Menú</button>
+            </div>
           </div>
         )}
       </div>
+      <RotateDeviceOverlay active={needsLandscape} onExit={() => navigate('/templanza')} />
     </div>
   );
 };

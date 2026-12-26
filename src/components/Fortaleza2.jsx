@@ -1,6 +1,8 @@
 import React, { useRef, useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { clientToLogical } from "../fortaleza3/hooks";
+import { markFortalezaLevelCompleted } from "../data/fortalezaProgress";
+import RotateDeviceOverlay, { useRequiresLandscape } from "./RotateDeviceOverlay";
 import "../design/fortaleza.css";
 import "../design/fortaleza2.css";
 
@@ -131,6 +133,7 @@ export default function Fortaleza2() {
 
   /* --- Audio procedural (Web Audio API) --- */
   const audioCtxRef = useRef(null);
+  const windSourceRef = useRef(null);
   const windGainRef = useRef(null);
   const windFilterRef = useRef(null);
   const [soundMuted, setSoundMuted] = useState(false);
@@ -140,6 +143,8 @@ export default function Fortaleza2() {
   const [started, setStarted] = useState(false);
   const [runId, setRunId] = useState(0);
   const [touchDetected, setTouchDetected] = useState(false);
+  const needsLandscape = useRequiresLandscape();
+  const pausedRef = useRef(false);
   const [hud, setHud] = useState({
     dist: 0,
     stamina: 100,
@@ -283,6 +288,7 @@ export default function Fortaleza2() {
       const noiseSource = ctx.createBufferSource();
       noiseSource.buffer = noiseBuffer;
       noiseSource.loop = true;
+      windSourceRef.current = noiseSource;
 
       // Filtro Pasa-Bajos con resonancia modulable
       const filter = ctx.createBiquadFilter();
@@ -306,6 +312,35 @@ export default function Fortaleza2() {
       console.warn("AudioContext no soportado o bloqueado", e);
     }
   };
+
+  const disposeAudio = useCallback(() => {
+    if (windSourceRef.current) {
+      try { windSourceRef.current.stop(); } catch { /* ya detenido */ }
+      try { windSourceRef.current.disconnect(); } catch { /* ignorar */ }
+      windSourceRef.current = null;
+    }
+    if (windFilterRef.current) {
+      try { windFilterRef.current.disconnect(); } catch { /* ignorar */ }
+      windFilterRef.current = null;
+    }
+    if (windGainRef.current) {
+      try { windGainRef.current.disconnect(); } catch { /* ignorar */ }
+      windGainRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => disposeAudio(), [disposeAudio]);
+
+  useEffect(() => {
+    pausedRef.current = needsLandscape;
+    if (needsLandscape && windGainRef.current && audioCtxRef.current) {
+      windGainRef.current.gain.setTargetAtTime(0, audioCtxRef.current.currentTime, 0.05);
+    }
+  }, [needsLandscape]);
 
   // Modula la intensidad del viento en base a la fuerza
   const updateWindSound = (force, isSafe) => {
@@ -674,6 +709,7 @@ export default function Fortaleza2() {
         updateWindSound(0, true);
         if (now >= g.victoryAt) {
           p.state = "victory";
+          markFortalezaLevelCompleted(2);
           setHud({
             dist: CFG.GOAL_DIST,
             stamina: Math.round(p.stamina),
@@ -1053,6 +1089,11 @@ export default function Fortaleza2() {
 
     /* ---- Loop principal ---- */
     const loop = (ts) => {
+      if (pausedRef.current) {
+        g.lastTs = ts;
+        rafRef.current = requestAnimationFrame(loop);
+        return;
+      }
       const dt = g.lastTs ? Math.min(ts - g.lastTs, 50) : 16.67;
       g.lastTs = ts;
       update(dt, ts);
@@ -1097,7 +1138,14 @@ export default function Fortaleza2() {
       <div className="f2-shell">
         <div className="f2-topbar">
           {/* Botón de Salir */}
-          <button type="button" className="f2-exit-btn" onClick={() => navigate("/fortaleza")}>
+          <button
+            type="button"
+            className="f2-exit-btn"
+            onClick={() => {
+              disposeAudio();
+              navigate("/fortaleza");
+            }}
+          >
             ← Menú
           </button>
 
@@ -1293,7 +1341,10 @@ export default function Fortaleza2() {
                 <button
                   type="button"
                   className="f2-btn f2-btn-secondary"
-                  onClick={() => navigate("/fortaleza")}
+                  onClick={() => {
+                    disposeAudio();
+                    navigate("/fortaleza");
+                  }}
                 >
                   🏠 Volver a Fortaleza
                 </button>
@@ -1302,6 +1353,13 @@ export default function Fortaleza2() {
           )}
         </div>
       </div>
+      <RotateDeviceOverlay
+        active={needsLandscape}
+        onExit={() => {
+          disposeAudio();
+          navigate("/fortaleza");
+        }}
+      />
     </div>
   );
 }

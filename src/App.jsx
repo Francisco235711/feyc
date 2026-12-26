@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { HashRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { HashRouter as Router, Routes, Route, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import MapaVirtudes from "./components/MapaVirtudes";
 import HeroesArdientes from "./components/HeroesArdientes";
@@ -19,11 +19,27 @@ import Templanza4 from "./components/Templanza4";
 import "./index.css";
 import sabioImg from "./assets/sabio1.png";
 
-export default function App() {
+const MOBILE_GAME_ROUTES = new Set([
+  "/fortaleza/1",
+  "/fortaleza/2",
+  "/fortaleza/3",
+  "/justicia",
+  "/templanza/1",
+  "/templanza/3",
+  "/templanza/4",
+]);
+
+function AppContent() {
   const [showChatbot, setShowChatbot] = useState(false);
+  const location = useLocation();
+  const isGameRoute = MOBILE_GAME_ROUTES.has(location.pathname);
+
+  useEffect(() => {
+    if (isGameRoute) setShowChatbot(false);
+  }, [isGameRoute]);
 
   return (
-    <Router>
+    <div className={isGameRoute ? "app-shell app-shell-game" : "app-shell"}>
       <Navbar />
       <BarraProgreso />
 
@@ -56,8 +72,15 @@ export default function App() {
             <ChatbotSabio />
           </div>
         </div>
-
       )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <Router>
+      <AppContent />
     </Router>
   );
 }

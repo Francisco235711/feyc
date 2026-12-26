@@ -1,6 +1,8 @@
 import React, { useRef, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { clientToLogical } from "../fortaleza3/hooks";
+import { markTemplanzaLevelCompleted } from "../data/templanzaProgress";
+import RotateDeviceOverlay, { useRequiresLandscape } from "./RotateDeviceOverlay";
 
 // Assets
 import ninoSprites from "../assets/templanza/niño_sprites.png";
@@ -49,6 +51,11 @@ export default function Templanza3() {
   const [gameOverReason, setGameOverReason] = useState("");
   const [win, setWin] = useState(false);
   const [distance, setDistance] = useState(0);
+  const needsLandscape = useRequiresLandscape();
+
+  useEffect(() => {
+    if (win) markTemplanzaLevelCompleted(2);
+  }, [win]);
 
   const DISTANCE_TO_WIN = 20000;
 
@@ -202,6 +209,10 @@ export default function Templanza3() {
     let mounted = true;
     const canvas = canvasRef.current;
     if (!canvas || !assetsLoaded) return;
+    if (needsLandscape) {
+      lastTimeRef.current = 0;
+      return;
+    }
 
     fitCanvasToContainer();
 
@@ -428,7 +439,7 @@ export default function Templanza3() {
       mounted = false;
       if (animRef.current) cancelAnimationFrame(animRef.current);
     };
-  }, [assetsLoaded, serenidad, gameOver, win, distance]);
+  }, [assetsLoaded, serenidad, gameOver, win, distance, needsLandscape]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -480,6 +491,7 @@ export default function Templanza3() {
         <strong>Reglas:</strong> El personaje avanza solo. Desliza el cursor o dedo arriba y abajo suavemente.
         Evita movimientos bruscos y resiste las mariposas.
       </p>
+      <RotateDeviceOverlay active={needsLandscape} onExit={() => navigate("/templanza")} />
     </div>
   );
 }

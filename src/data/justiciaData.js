@@ -70,8 +70,8 @@ export const gameData = {
                     "nombre": "Familia García",
                     "sprite": casa1_1,
                     "personaje": Garcia,
-                    "x": 47,
-                    "y": 35,
+                    "x": 42,
+                    "y": 46,
                     "situacion": "El padre trabaja en el campo, madre cuida niños. Tienen un bebé enfermo. Necesitan pan y mucho medicina.",
                     "necesidades": { "pan": 4, "medicina": 2 }
                 },
@@ -80,7 +80,7 @@ export const gameData = {
                     "nombre": "Casa López",
                     "sprite": casa1_2,
                     "personaje": Lopez,
-                    "x": 69,
+                    "x": 80,
                     "y": 52,
                     "situacion": "Abuelo vive solo con su perrito fiel. Recursos muy limitados.",
                     "necesidades": { "pan": 2, "medicina": 1 }
@@ -90,8 +90,8 @@ export const gameData = {
                     "nombre": "Casa Martínez",
                     "sprite": casa1_3,
                     "personaje": Martinez,
-                    "x": 35,
-                    "y": 55,
+                    "x": 22,
+                    "y": 52,
                     "situacion": "Comerciante rico: tiene moneda y comida. Puede donar, no necesita.",
                     "necesidades": { "pan": 0, "medicina": 0 }
                 },
@@ -100,8 +100,8 @@ export const gameData = {
                     "nombre": "Familia Torres",
                     "sprite": casa1_4,
                     "personaje": Torres,
-                    "x": 63,
-                    "y": 80,
+                    "x": 76,
+                    "y": 70,
                     "situacion": "Hija Ana (6 años) está enferma. Necesitan medicina urgente y pan.",
                     "necesidades": { "pan": 4, "medicina": 2 }
                 }
@@ -122,7 +122,7 @@ export const gameData = {
                     "nombre": "Casa Rivera",
                     "sprite": casa2_2,
                     "personaje": Rivera,
-                    "x": 69,
+                    "x": 80,
                     "y": 52,
                     "situacion": "Familia numerosa con abuela hipertensa. Necesitan mucha agua.",
                     "necesidades": { "agua": 2, "pan": 5 }
@@ -132,8 +132,8 @@ export const gameData = {
                     "nombre": "Casa Gómez",
                     "sprite": casa2_3,
                     "personaje": Gomez,
-                    "x": 35,
-                    "y": 55,
+                    "x": 22,
+                    "y": 52,
                     "situacion": "Recursos escasos, pero la gallina ofrece algo de alimento. Necesitan agua.",
                     "necesidades": { "agua": 2, "pan": 5 }
                 },
@@ -142,8 +142,8 @@ export const gameData = {
                     "nombre": "Casa Fernández",
                     "sprite": casa2_4,
                     "personaje": Fernandez,
-                    "x": 63,
-                    "y": 80,
+                    "x": 76,
+                    "y": 70,
                     "situacion": "Tienen agua y moneda. Ayudan a otros, no necesitan recursos.",
                     "necesidades": { "agua": 0, "pan": 0 }
                 },
@@ -152,8 +152,8 @@ export const gameData = {
                     "nombre": "Casa Peña",
                     "sprite": casa2_1,
                     "personaje": Pena,
-                    "x": 47,
-                    "y": 35,
+                    "x": 42,
+                    "y": 46,
                     "situacion": "Madre soltera con hijo. Necesitan agua y pan urgentemente.",
                     "necesidades": { "agua": 1, "pan": 2 }
                 }
@@ -175,8 +175,8 @@ export const gameData = {
                     "nombre": "Casa Morales",
                     "sprite": casa3_1,
                     "personaje": Morales,
-                    "x": 47,
-                    "y": 35,
+                    "x": 42,
+                    "y": 46,
                     "situacion": "Abuelos con nieta pequeña. Necesitan leña y ropa abrigadora.",
                     "necesidades": { "lena": 2, "ropa": 3, "pan": 4 }
                 },
@@ -185,7 +185,7 @@ export const gameData = {
                     "nombre": "Casa Navarro",
                     "sprite": casa3_2,
                     "personaje": Navarro,
-                    "x": 69,
+                    "x": 80,
                     "y": 52,
                     "situacion": "Agricultores. Necesitan mucha leña y abrigos para los niños.",
                     "necesidades": { "lena": 1, "ropa": 2, "pan": 3 }
@@ -195,8 +195,8 @@ export const gameData = {
                     "nombre": "Casa Ruiz",
                     "sprite": casa3_3,
                     "personaje": Ruiz,
-                    "x": 35,
-                    "y": 55,
+                    "x": 22,
+                    "y": 52,
                     "situacion": "Necesitan leña y ropa en cantidad moderada.",
                     "necesidades": { "lena": 2, "ropa": 3, "pan": 4 }
                 },
@@ -205,8 +205,8 @@ export const gameData = {
                     "nombre": "Casa Castillo",
                     "sprite": casa3_4,
                     "personaje": Castillo,
-                    "x": 63,
-                    "y": 80,
+                    "x": 76,
+                    "y": 70,
                     "situacion": "Hijo con discapacidad motora y abuela. Tienen mucha calefacción.",
                     "necesidades": { "lena": 0, "ropa": 0, "pan": 4 }
                 }
@@ -229,8 +229,8 @@ export const gameData = {
                     "nombre": "Familia Marques",
                     "sprite": casa4_1,
                     "personaje": Marques,
-                    "x": 47,
-                    "y": 35,
+                    "x": 42,
+                    "y": 46,
                     "situacion": "Daños moderados. Necesitan pan, agua y medicina para la abuela.",
                     "necesidades": { "pan": 5, "agua": 5, "medicina": 1, "material": 1 }
                 },
@@ -239,7 +239,7 @@ export const gameData = {
                     "nombre": "Familia Vega",
                     "sprite": casa4_2,
                     "personaje": Vega,
-                    "x": 69,
+                    "x": 80,
                     "y": 52,
                     "situacion": "Daños menores. Bebé de 8 meses necesita cuidados.",
                     "necesidades": { "pan": 3, "agua": 3, "medicina": 1, "material": 1 }
@@ -249,8 +249,8 @@ export const gameData = {
                     "nombre": "Familia Delgado",
                     "sprite": casa4_3,
                     "personaje": Delgado,
-                    "x": 35,
-                    "y": 55,
+                    "x": 22,
+                    "y": 52,
                     "situacion": "Daños leves. Necesitan suministros básicos.",
                     "necesidades": { "pan": 3, "agua": 3, "material": 2 }
                 },
@@ -259,8 +259,8 @@ export const gameData = {
                     "nombre": "Familia Salazar",
                     "sprite": casa4_4,
                     "personaje": Salazar,
-                    "x": 63,
-                    "y": 80,
+                    "x": 76,
+                    "y": 70,
                     "situacion": "Casa muy dañada (prioridad). Necesitan suministros básicos.",
                     "necesidades": { "pan": 3, "agua": 3, "material": 3 }
                 }

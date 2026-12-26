@@ -13,4 +13,18 @@ body {
   padding: 20px;
   text-align: center;
   color: #222;
-} 
+}
+
+.app-shell {
+  width: 100%;
+  min-height: 100dvh;
+}
+
+/* En dispositivos táctiles/móviles los juegos activos ocupan 100dvw x 100dvh sin barra ni botón flotante encima */
+@media (pointer: coarse), (hover: none) {
+  .app-shell-game .navbar,
+  .app-shell-game .boton-flotante,
+  .app-shell-game .chatbot-wrapper {
+    display: none;
+  }
+}

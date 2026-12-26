@@ -92,6 +92,23 @@
   color: #ffd166;
 }
 
+.f3-stat-pill-dim {
+  color: #ff9e3d;
+  border-color: #7c3f1c;
+}
+
+.f3-stat-pill-critical {
+  color: #ff5e5e;
+  border-color: #991b1b;
+  animation: f3LightPulse 0.9s steps(2) infinite;
+}
+
+@keyframes f3LightPulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
 /* Contenedor proporcional del lienzo con Container Queries intrínsecas */
 .f3-stage-wrap {
   position: relative;
@@ -332,4 +349,64 @@
 .f3-touch-jump:active {
   background: rgba(255, 209, 102, 0.35);
   transform: scale(0.94);
+}
+
+/* ════════════ PANTALLA COMPLETA MÓVIL HORIZONTAL (pointer: coarse) ════════════ */
+@media (pointer: coarse), (hover: none) {
+  .f3-page {
+    --f3-pad-top: 0px;
+    --f3-pad-x: 0px;
+    --f3-pad-bottom: 0px;
+    --f3-gap: 0px;
+    --f3-topbar-reserve: 0px;
+    padding: 0;
+    background-color: #04050c;
+    background-image: none;
+  }
+
+  .f3-shell {
+    width: 100dvw;
+    height: 100dvh;
+    max-width: 100dvw;
+    max-height: 100dvh;
+    gap: 0;
+    position: relative;
+  }
+
+  .f3-stage-wrap {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100dvh;
+    aspect-ratio: auto;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .f3-topbar {
+    position: absolute;
+    top: max(0.3rem, env(safe-area-inset-top));
+    left: max(0.45rem, env(safe-area-inset-left));
+    right: max(0.45rem, env(safe-area-inset-right));
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  .f3-mini-btn {
+    pointer-events: auto;
+    background: rgba(14, 17, 36, 0.72);
+    padding: 0.28rem 0.48rem;
+    font-size: clamp(0.4rem, 1.15dvw, 0.54rem);
+  }
+
+  .f3-stat-pill {
+    background: rgba(14, 17, 36, 0.68);
+    padding: 0.28rem 0.48rem;
+    font-size: clamp(0.4rem, 1.15dvw, 0.54rem);
+  }
+
+  .f3-overlay {
+    padding-top: 2.5rem;
+  }
 }

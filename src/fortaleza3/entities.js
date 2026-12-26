@@ -1,37 +1,55 @@
 /**
  * Entidades para 2D Side-Scroller (Fortaleza 3):
- * - Warrior con movimiento horizontal, gravedad, salto corto, escaleras y lámpara 360°.
+ * - Guerrero con movimiento horizontal, gravedad, salto, escaleras y lámpara 360°.
  * - Sombras acechantes lentas y silenciosas que flotan entre desniveles:
- *   al iluminarlas directamente se frenan en seco, sus partículas se dispersan
- *   y terminan desvaneciéndose; si se aparta la luz, reanudan el acecho lento.
- * - Hooks listos (`spriteSet`) para reemplazar las partículas por sprites laterales reales.
+ *   al iluminarlas directamente se frenan en seco, muestran su animación de
+ *   desvanecimiento y se disipan; si se aparta la luz, reanudan el acecho lento.
+ * - Normalización exacta de escala y pivotes por estado para evitar saltos o deformaciones.
  */
 
-import { isPointInLightCone, hasLineOfSight } from "./geometry";
-import { LIGHTING_CONFIG } from "./lighting";
+import { isPointInLightCone, hasLineOfSight, castRay } from "./geometry";
+import { LIGHTING_CONFIG, getEffectiveLighting } from "./lighting";
 import { TILE_SIZE, TILE_SOLID, TILE_LADDER } from "./level";
 
 const MOVE_SPEED = 152;       // px/s horizontal
 const CLIMB_SPEED = 122;      // px/s en escaleras
-const GRAVITY = 820;          // px/s²
+const GRAVITY = 880;          // px/s²
 const MAX_FALL_SPEED = 420;   // px/s
-const JUMP_VY = -275;         // salto moderado para alcanzar plataformas/escaleras
-const FALL_DURATION = 1.05;   // s de caída tras ser tocado en la oscuridad
+const JUMP_VY = -365;         // salto calibrado (~75.7px -> alcanza balcones a 70px)
+export const FALL_DURATION = 1.05; // s de caída tras ser tocado en la oscuridad
 
 // Parámetros pausados y tensos de enemigos
-const SHADOW_INITIAL_COUNT = 4;
-const SHADOW_MAX_ACTIVE = 6;
-const SHADOW_SPAWN_INTERVAL = 10.5; // segundos entre nuevas apariciones lejanas
-const SHADOW_MIN_SPEED = 34;        // acecho lento y constante
+const SHADOW_INITIAL_COUNT = 3;
+const SHADOW_MAX_ACTIVE = 5;
+const SHADOW_SPAWN_INTERVAL = 8.5; // segundos entre nuevas apariciones lejanas
+const SHADOW_DESPAWN_DIST = 1050;  // reciclar sombras dejadas muy atrás en el corredor extenso
+const SHADOW_MIN_SPEED = 34;       // acecho lento y constante
 const SHADOW_MAX_SPEED = 48;
 const EXPOSURE_RATE = 0.88;         // ~1.15s de luz fija para desvanecerla por completo
 const RECOVERY_RATE = 0.34;         // si apartas la lámpara, se recompone lentamente
 
-const HALF_W = 9;
-const HALF_H = 14;
+const HALF_W = 11;
+const HALF_H = 22;
+
+// Dimensiones visuales objetivo (proporción real preservada en cada frame)
+export const WARRIOR_DRAW_H = 62;
+export const SHADOW_DRAW_H = 60;
+export const PORTAL_DRAW_H = 96;
+
+export const WARRIOR_METRICS = {
+  idle: { bodyH: 646, anchorX: 0.45, footRatio: 688 / 702, fps: 6, flip: true },
+  walk: { bodyH: 383, anchorX: 0.46, footRatio: 405 / 418, fps: 11, flip: true },
+  climb: { bodyH: 555, anchorX: 0.5, footRatio: 636 / 650, fps: 7, flip: false },
+  fall: { bodyH: 372, anchorX: 0.45, footRatio: 427 / 440, fps: 6, flip: true },
+};
+
+export const SHADOW_METRICS = {
+  stalk: { bodyH: 315, anchorX: 0.54, anchorY: 0.6, fps: 7 },
+  vanish: { bodyH: 695, anchorX: 265 / 865, anchorY: 748 / 1116 },
+};
 
 /* ============================================================
-   HELPERS DE GRILLA LATERAL
+   HELPERS DE GRILLA LATERAL Y ORIGEN DE LA LINTERNA
    ============================================================ */
 function getTile(level, col, row) {
   if (col < 0 || col >= level.cols || row < 0 || row >= level.rows) return TILE_SOLID;
@@ -40,15 +58,44 @@ function getTile(level, col, row) {
 
 function isOnLadder(level, x, y) {
   const col = Math.floor(x / TILE_SIZE);
-  const rowCenter = Math.floor(y / TILE_SIZE);
+  const rowTop = Math.floor((y - HALF_H + 8) / TILE_SIZE);
+  const rowMid = Math.floor(y / TILE_SIZE);
   const rowFeet = Math.floor((y + HALF_H - 2) / TILE_SIZE);
-  return getTile(level, col, rowCenter) === TILE_LADDER || getTile(level, col, rowFeet) === TILE_LADDER;
+  return (
+    getTile(level, col, rowTop) === TILE_LADDER ||
+    getTile(level, col, rowMid) === TILE_LADDER ||
+    getTile(level, col, rowFeet) === TILE_LADDER
+  );
 }
 
 function isLadderBelowFeet(level, x, y) {
   const col = Math.floor(x / TILE_SIZE);
   const rowBelow = Math.floor((y + HALF_H + 4) / TILE_SIZE);
   return getTile(level, col, rowBelow) === TILE_LADDER;
+}
+
+/**
+ * Calcula el origen exacto de la lámpara en el mundo (coincide con el sprite y nunca atraviesa muros).
+ */
+export function getLanternOrigin(warrior, level) {
+  if (warrior.status === "climbing") {
+    return { x: warrior.pos.x - 3, y: warrior.pos.y + 4 };
+  }
+  if (warrior.status === "falling") {
+    return { x: warrior.pos.x + warrior.facingDir * 10, y: warrior.pos.y + 10 };
+  }
+  const baseX = warrior.pos.x;
+  const baseY = warrior.pos.y - 6;
+  const dirAngle = warrior.facingDir >= 0 ? 0 : Math.PI;
+  const maxOffset = 18;
+  const hit = level?.segments
+    ? castRay(baseX, baseY, dirAngle, level.segments, maxOffset)
+    : { dist: maxOffset };
+  const safeOffset = Math.max(0, Math.min(maxOffset, hit.dist - 2));
+  return {
+    x: baseX + (warrior.facingDir >= 0 ? safeOffset : -safeOffset),
+    y: baseY,
+  };
 }
 
 /* ============================================================
@@ -59,15 +106,16 @@ export function createWarrior(startPos) {
     pos: { x: startPos.x, y: startPos.y },
     vel: { x: 0, y: 0 },
     aim: 0,
-    facingDir: 1, // 1 = derecha, -1 = izquierda (para sprites laterales)
+    facingDir: 1, // 1 = derecha, -1 = izquierda
     grounded: false,
     onLadder: false,
     dropTimer: 0,
     status: "idle", // "idle" | "walking" | "climbing" | "falling" | "victory"
     animTime: 0,
+    climbAnimTime: 0,
     fallTimer: 0,
     trailAccum: 0,
-    radius: 11,
+    radius: 15,
     orbits: Array.from({ length: 10 }, (_, i) => ({
       phase: (i / 10) * Math.PI * 2,
       speed: 2.4 + (i % 3) * 1.0,
@@ -94,7 +142,7 @@ export function updateWarrior(state, dt, particles) {
     resolveSolidVertical(w, level);
     if (Math.random() < 0.35) {
       particles.emit({
-        x: w.pos.x + (Math.random() - 0.5) * 18,
+        x: w.pos.x + (Math.random() - 0.5) * 20,
         y: w.pos.y + (Math.random() - 0.5) * 18,
         vx: (Math.random() - 0.5) * 32,
         vy: -20 - Math.random() * 25,
@@ -127,6 +175,8 @@ export function updateWarrior(state, dt, particles) {
       w.onLadder = true;
       w.vel.y = 0;
       if (ladderBelow && !touchingLadder) {
+        const col = Math.floor(w.pos.x / TILE_SIZE);
+        w.pos.x = Math.max(col * TILE_SIZE + HALF_W + 2, Math.min((col + 1) * TILE_SIZE - HALF_W - 2, w.pos.x));
         w.pos.y += 6; // bajar suavemente al hueco de la escalera
       }
     }
@@ -152,10 +202,23 @@ export function updateWarrior(state, dt, particles) {
   // Movimiento vertical (escalera vs gravedad)
   if (w.onLadder) {
     w.vel.y = moveY * CLIMB_SPEED;
-    // Centrado suave hacia el eje de la escalera cuando sube/baja sin moverse lateralmente
-    if (moveX === 0 && moveY !== 0) {
-      const ladderCenterX = (Math.floor(w.pos.x / TILE_SIZE) + 0.5) * TILE_SIZE;
-      w.pos.x += (ladderCenterX - w.pos.x) * Math.min(1, dt * 10);
+    if (Math.abs(w.vel.y) > 4) {
+      w.climbAnimTime += dt;
+    }
+    // Centrado suave hacia el eje de la escalera y despeje del hueco si hay muros laterales
+    if (moveY !== 0) {
+      const col = Math.floor(w.pos.x / TILE_SIZE);
+      const ladderCenterX = (col + 0.5) * TILE_SIZE;
+      if (moveX === 0) {
+        w.pos.x += (ladderCenterX - w.pos.x) * Math.min(1, dt * 14);
+      }
+      const checkRow = Math.floor((w.pos.y + (moveY < 0 ? -HALF_H : HALF_H)) / TILE_SIZE);
+      if (
+        getTile(level, col - 1, checkRow) === TILE_SOLID ||
+        getTile(level, col + 1, checkRow) === TILE_SOLID
+      ) {
+        w.pos.x = Math.max(col * TILE_SIZE + HALF_W + 1, Math.min((col + 1) * TILE_SIZE - HALF_W - 1, w.pos.x));
+      }
     }
   } else {
     if (jumpPressed && w.grounded) {
@@ -175,6 +238,24 @@ export function updateWarrior(state, dt, particles) {
   w.grounded = false;
 
   resolveSolidVertical(w, level);
+
+  // Aterrizaje limpio al coronar una escalera subiendo
+  if (w.onLadder && moveY < 0) {
+    const col = Math.floor(w.pos.x / TILE_SIZE);
+    const footRow = Math.floor((w.pos.y + HALF_H) / TILE_SIZE);
+    if (
+      getTile(level, col, footRow) === TILE_LADDER &&
+      getTile(level, col, footRow - 1) !== TILE_LADDER
+    ) {
+      const ladderTop = footRow * TILE_SIZE;
+      if (w.pos.y + HALF_H <= ladderTop + 6) {
+        w.pos.y = ladderTop - HALF_H;
+        w.vel.y = 0;
+        w.onLadder = false;
+        w.grounded = true;
+      }
+    }
+  }
 
   // Colisión one-way con plataformas intermedias y topes de escalera al caminar sobre ellos
   if (!w.onLadder && w.vel.y >= 0 && w.dropTimer <= 0) {
@@ -227,12 +308,12 @@ export function updateWarrior(state, dt, particles) {
   // Estela sutil de partículas cálidas al desplazarse
   if (Math.hypot(w.vel.x, w.vel.y) > 25) {
     w.trailAccum += dt;
-    if (w.trailAccum >= 0.055) {
+    if (w.trailAccum >= 0.065) {
       w.trailAccum = 0;
       particles.emit({
-        x: w.pos.x + (Math.random() - 0.5) * 8,
-        y: w.pos.y + 6 + (Math.random() - 0.5) * 6,
-        vx: -w.vel.x * 0.1 + (Math.random() - 0.5) * 10,
+        x: w.pos.x + (Math.random() - 0.5) * 10,
+        y: w.pos.y + HALF_H - 4,
+        vx: -w.vel.x * 0.08 + (Math.random() - 0.5) * 10,
         vy: -8 - Math.random() * 12,
         life: 0.34,
         size: 3,
@@ -243,18 +324,21 @@ export function updateWarrior(state, dt, particles) {
   }
 
   // Apuntado 360° en coordenadas de mundo (cursor o toque lógico + cámara)
+  const origin = getLanternOrigin(w, level);
   if (input.aimActive) {
     const worldAimX = input.aimX + camera.x;
     const worldAimY = input.aimY + camera.y;
-    w.aim = Math.atan2(worldAimY - (w.pos.y - 4), worldAimX - w.pos.x);
-    w.facingDir = Math.cos(w.aim) >= 0 ? 1 : -1;
+    w.aim = Math.atan2(worldAimY - origin.y, worldAimX - origin.x);
+    w.facingDir = worldAimX >= w.pos.x ? 1 : -1;
   } else {
     w.aim = w.facingDir >= 0 ? 0 : Math.PI;
   }
 
-  // Comprobar llegada a la puerta de salida
-  const distToExit = Math.hypot(w.pos.x - level.exitPos.x, w.pos.y - (level.exitPos.y - 24));
-  if (distToExit < 26) {
+  // Comprobar llegada al portal de salida (96px de alto)
+  if (
+    Math.abs(w.pos.x - level.exitPos.x) < 30 &&
+    Math.abs(w.pos.y - (level.exitPos.y - 44)) < 48
+  ) {
     w.status = "victory";
     state.phase = "victory";
     particles.burst(w.pos.x, w.pos.y, 44, {
@@ -327,40 +411,77 @@ function resolveSolidVertical(w, level) {
 
 /**
  * Render lateral del guerrero / portador de la lámpara.
- * Si se inyecta `spriteSet`, usa los sprites PNG; en prototipo dibuja el núcleo cálido de partículas.
+ * Usa sprites normalizados por `WARRIOR_METRICS` con fallback de partículas si aún no cargaron.
  */
-export function drawWarrior(ctx, warrior, time, spriteSet = null) {
-  const { pos, aim, status, animTime, facingDir, orbits } = warrior;
+export function drawWarrior(ctx, warrior, time, assets = null, level = null, lightFactor = 1) {
+  const { pos, aim, status, animTime, climbAnimTime, fallTimer, facingDir, orbits } = warrior;
+  const spriteSet = assets?.warrior || null;
+  const clampedLight = Math.max(0, Math.min(1, lightFactor));
 
   if (spriteSet) {
-    const frames =
-      status === "falling"
-        ? spriteSet.caida
-        : status === "climbing" && spriteSet.escalera
-        ? spriteSet.escalera
-        : status === "walking"
-        ? spriteSet.caminando
-        : spriteSet.escudo;
-    if (frames && frames.length > 0) {
-      const idx = Math.floor(animTime * 10) % frames.length;
+    let key = "idle";
+    if (status === "falling") key = "fall";
+    else if (status === "climbing") key = "climb";
+    else if (status === "walking") key = "walk";
+
+    const frames = spriteSet[key];
+    const cfg = WARRIOR_METRICS[key];
+    if (frames && frames.length > 0 && cfg) {
+      let idx = 0;
+      if (key === "fall") {
+        idx = Math.min(frames.length - 1, Math.floor((fallTimer / FALL_DURATION) * frames.length));
+      } else if (key === "climb") {
+        idx = Math.floor(climbAnimTime * cfg.fps) % frames.length;
+      } else {
+        idx = Math.floor(animTime * cfg.fps) % frames.length;
+      }
+
       const img = frames[idx];
       if (img && img.complete && img.naturalWidth > 0) {
+        const scale = WARRIOR_DRAW_H / cfg.bodyH;
+        const dw = img.naturalWidth * scale;
+        const dh = img.naturalHeight * scale;
+        const footY = Math.round(pos.y + HALF_H);
+
+        // Halo cálido sutil sobre la lámpara (se apaga cuando cae al suelo o se agota la luz)
+        const lampAlpha =
+          (status === "falling" ? Math.max(0, 1 - fallTimer / (FALL_DURATION * 0.85)) : 1) *
+          clampedLight;
+        if (lampAlpha > 0.05) {
+          const origin = getLanternOrigin(warrior, level);
+          const halo = ctx.createRadialGradient(origin.x, origin.y, 1, origin.x, origin.y, 20);
+          halo.addColorStop(0, `rgba(255, 240, 170, ${0.55 * lampAlpha})`);
+          halo.addColorStop(0.5, `rgba(255, 165, 60, ${0.2 * lampAlpha})`);
+          halo.addColorStop(1, "rgba(255, 120, 0, 0)");
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(origin.x, origin.y, 20, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
         ctx.save();
-        ctx.translate(Math.round(pos.x), Math.round(pos.y));
-        ctx.scale(facingDir, 1);
-        ctx.drawImage(img, -20, -24, 40, 40);
+        ctx.translate(Math.round(pos.x), footY);
+        if (cfg.flip) ctx.scale(facingDir, 1);
+        ctx.drawImage(
+          img,
+          Math.round(-dw * cfg.anchorX),
+          Math.round(-dh * cfg.footRatio),
+          Math.round(dw),
+          Math.round(dh)
+        );
         ctx.restore();
         return;
       }
     }
   }
 
+  // Fallback de partículas mientras cargan los sprites
   ctx.save();
   const px = Math.round(pos.x);
   const py = Math.round(pos.y);
 
   if (status === "falling") {
-    const fade = Math.max(0.18, 1 - warrior.fallTimer / FALL_DURATION);
+    const fade = Math.max(0.18, 1 - fallTimer / FALL_DURATION);
     ctx.globalAlpha = fade;
     ctx.fillStyle = "#e63946";
     ctx.fillRect(px - 10, py + 4, 20, 8);
@@ -370,7 +491,6 @@ export function drawWarrior(ctx, warrior, time, spriteSet = null) {
     return;
   }
 
-  // Halo cálido alrededor del portador
   const halo = ctx.createRadialGradient(px, py - 2, 2, px, py - 2, 22);
   halo.addColorStop(0, "rgba(255, 224, 130, 0.7)");
   halo.addColorStop(0.5, "rgba(255, 158, 61, 0.25)");
@@ -380,19 +500,17 @@ export function drawWarrior(ctx, warrior, time, spriteSet = null) {
   ctx.arc(px, py - 2, 22, 0, Math.PI * 2);
   ctx.fill();
 
-  // Partículas orbitales estilizadas (silueta vertical de guerrero)
   for (let i = 0; i < orbits.length; i++) {
     const o = orbits[i];
     const ang = o.phase + time * o.speed;
-    const radX = (o.dist * 0.72) + Math.sin(time * 4 + o.phase) * 1.2;
-    const radY = (o.dist * 1.25) + Math.cos(time * 4 + o.phase) * 1.4;
+    const radX = o.dist * 0.72 + Math.sin(time * 4 + o.phase) * 1.2;
+    const radY = o.dist * 1.25 + Math.cos(time * 4 + o.phase) * 1.4;
     const ox = Math.round(px + Math.cos(ang) * radX);
     const oy = Math.round(py - 2 + Math.sin(ang) * radY);
     ctx.fillStyle = o.color;
     ctx.fillRect(ox - Math.floor(o.size / 2), oy - Math.floor(o.size / 2), o.size, o.size);
   }
 
-  // Silueta luminosa estilizada (cabeza + cuerpo)
   ctx.fillStyle = "#ffd166";
   ctx.fillRect(px - 4, py - 12, 8, 8);
   ctx.fillRect(px - 5, py - 4, 10, 14);
@@ -400,7 +518,6 @@ export function drawWarrior(ctx, warrior, time, spriteSet = null) {
   ctx.fillRect(px - 2, py - 10, 4, 4);
   ctx.fillRect(px - 3, py - 2, 6, 8);
 
-  // Foco direccional de la lámpara (apunta 360° hacia el cursor)
   const lx = Math.round(px + Math.cos(aim) * 14);
   const ly = Math.round(py - 4 + Math.sin(aim) * 14);
   ctx.fillStyle = "#ff9e3d";
@@ -420,8 +537,9 @@ function makeShadow(id, x, y) {
     id,
     pos: { x, y },
     vel: { x: 0, y: 0 },
+    facingDir: -1, // 1 = derecha, -1 = izquierda (siempre orienta hacia el jugador)
     speed,
-    radius: 13,
+    radius: 18,
     lightExposure: 0, // 0..1 (al llegar a 1 se desvanece por completo)
     isLit: false,
     alive: true,
@@ -438,7 +556,10 @@ function makeShadow(id, x, y) {
 }
 
 export function createInitialShadows(level) {
-  const pool = [...level.spawnPoints];
+  const pool = level.spawnPoints.filter((pt) => {
+    const dx = pt.x - level.startPos.x;
+    return dx >= 420 && dx <= 1850;
+  });
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -447,10 +568,9 @@ export function createInitialShadows(level) {
   const chosen = [];
   for (const pt of pool) {
     if (chosen.length >= SHADOW_INITIAL_COUNT) break;
-    if (Math.hypot(pt.x - level.startPos.x, pt.y - level.startPos.y) < 340) continue;
     let tooClose = false;
     for (const c of chosen) {
-      if (Math.hypot(pt.x - c.x, pt.y - c.y) < 260) {
+      if (Math.hypot(pt.x - c.x, pt.y - c.y) < 300) {
         tooClose = true;
         break;
       }
@@ -465,20 +585,23 @@ function trySpawnDistantShadow(state) {
   const { level, warrior: w, shadows } = state;
   if (shadows.length >= SHADOW_MAX_ACTIVE) return;
 
+  const origin = getLanternOrigin(w, level);
+  const effective = getEffectiveLighting(state);
   const candidates = level.spawnPoints.filter((pt) => {
-    const d = Math.hypot(pt.x - w.pos.x, pt.y - w.pos.y);
-    if (d < 340 || d > 760) return false;
-    // Nunca aparecer dentro del haz de luz actual
-    const inBeam = isPointInLightCone(
-      w.pos.x,
-      w.pos.y - 4,
-      w.aim,
-      LIGHTING_CONFIG.coneHalfFov,
-      LIGHTING_CONFIG.coneRange + 30,
-      pt.x,
-      pt.y,
-      level.segments
-    );
+    const d = Math.abs(pt.x - w.pos.x);
+    if (d < 340 || d > 780) return false;
+    const inBeam =
+      effective.coneRange > 4 &&
+      isPointInLightCone(
+        origin.x,
+        origin.y,
+        w.aim,
+        LIGHTING_CONFIG.coneHalfFov,
+        effective.coneRange + 30,
+        pt.x,
+        pt.y,
+        level.segments
+      );
     return !inBeam;
   });
 
@@ -502,25 +625,40 @@ export function updateShadows(state, dt, time, particles, audio) {
     trySpawnDistantShadow(state);
   }
 
-  const ox = w.pos.x;
-  const oy = w.pos.y - 4;
+  const origin = getLanternOrigin(w, level);
+  const ox = origin.x;
+  const oy = origin.y;
+  const effective = getEffectiveLighting(state);
+  const minY = TILE_SIZE + 28;
+  const maxY = level.height - TILE_SIZE - 28;
   let maxBurn = 0;
 
   for (let i = shadows.length - 1; i >= 0; i--) {
     const b = shadows[i];
     if (!b.alive) continue;
 
+    // Reciclar sombras que quedaron muy atrás en el corredor extenso
+    if (Math.abs(b.pos.x - w.pos.x) > SHADOW_DESPAWN_DIST) {
+      shadows.splice(i, 1);
+      continue;
+    }
+
+    // Orientar el espectro siempre hacia el guerrero
+    b.facingDir = w.pos.x >= b.pos.x ? 1 : -1;
+
     // 1. Verificar si la lámpara del jugador apunta directamente hacia la criatura (respetando muros)
-    const lit = isPointInLightCone(
-      ox,
-      oy,
-      w.aim,
-      LIGHTING_CONFIG.coneHalfFov,
-      LIGHTING_CONFIG.coneRange,
-      b.pos.x,
-      b.pos.y,
-      level.segments
-    );
+    const lit =
+      effective.coneRange > 4 &&
+      isPointInLightCone(
+        ox,
+        oy,
+        w.aim,
+        LIGHTING_CONFIG.coneHalfFov,
+        effective.coneRange,
+        b.pos.x,
+        b.pos.y,
+        level.segments
+      );
     b.isLit = lit;
 
     const dx = w.pos.x - b.pos.x;
@@ -533,7 +671,8 @@ export function updateShadows(state, dt, time, particles, audio) {
       b.vel.y = 0;
 
       // Debilitamiento progresivo mientras se sostiene la luz sobre ella
-      const proximityBonus = 1 + Math.max(0, 1 - dist / LIGHTING_CONFIG.coneRange) * 0.45;
+      const proximityBonus =
+        effective.coneRange > 0 ? 1 + Math.max(0, 1 - dist / effective.coneRange) * 0.45 : 1;
       b.lightExposure = Math.min(1, b.lightExposure + EXPOSURE_RATE * proximityBonus * dt);
       maxBurn = Math.max(maxBurn, 0.25 + b.lightExposure * 0.7);
 
@@ -541,8 +680,8 @@ export function updateShadows(state, dt, time, particles, audio) {
       if (Math.random() < 0.55) {
         const angleOut = Math.random() * Math.PI * 2;
         particles.emit({
-          x: b.pos.x + (Math.random() - 0.5) * 14,
-          y: b.pos.y + (Math.random() - 0.5) * 16,
+          x: b.pos.x + (Math.random() - 0.5) * 18,
+          y: b.pos.y + (Math.random() - 0.5) * 24,
           vx: Math.cos(angleOut) * (18 + Math.random() * 42),
           vy: Math.sin(angleOut) * (18 + Math.random() * 35) - 14,
           life: 0.35 + Math.random() * 0.3,
@@ -575,7 +714,6 @@ export function updateShadows(state, dt, time, particles, audio) {
       // Sin luz directa: se recompone poco a poco y vuelve a acechar lentamente
       b.lightExposure = Math.max(0, b.lightExposure - RECOVERY_RATE * dt);
 
-      // Solo acecha si está dentro de un rango razonable (~650px)
       if (dist < 680) {
         const floatBob = Math.sin(time * 2.1 + b.floatPhase) * 10;
         b.vel.x = (dx / dist) * b.speed;
@@ -585,15 +723,15 @@ export function updateShadows(state, dt, time, particles, audio) {
         b.vel.y = Math.sin(time * 0.9 + b.floatPhase) * 10;
       }
 
-      // Atraviesa desniveles y pasillos flotando silenciosamente, dentro de los bordes del mapa
-      b.pos.x = Math.max(TILE_SIZE + 12, Math.min(level.width - TILE_SIZE - 12, b.pos.x + b.vel.x * dt));
-      b.pos.y = Math.max(TILE_SIZE + 12, Math.min(level.height - TILE_SIZE - 12, b.pos.y + b.vel.y * dt));
+      // Atraviesa el corredor flotando silenciosamente, dentro del espacio libre
+      b.pos.x = Math.max(TILE_SIZE + 20, Math.min(level.width - TILE_SIZE - 20, b.pos.x + b.vel.x * dt));
+      b.pos.y = Math.max(minY, Math.min(maxY, b.pos.y + b.vel.y * dt));
 
       // Estela tenue y silenciosa en la penumbra
       if (Math.random() < 0.1) {
         particles.emit({
-          x: b.pos.x + (Math.random() - 0.5) * 10,
-          y: b.pos.y + (Math.random() - 0.5) * 12,
+          x: b.pos.x + (Math.random() - 0.5) * 12,
+          y: b.pos.y + (Math.random() - 0.5) * 16,
           vx: (Math.random() - 0.5) * 8,
           vy: -4 - Math.random() * 8,
           life: 0.45,
@@ -611,8 +749,8 @@ export function updateShadows(state, dt, time, particles, audio) {
       const sx = b.pos.x - other.pos.x;
       const sy = b.pos.y - other.pos.y;
       const sd = Math.hypot(sx, sy);
-      if (sd > 0.01 && sd < 34) {
-        const push = (34 - sd) * 0.08;
+      if (sd > 0.01 && sd < 38) {
+        const push = (38 - sd) * 0.08;
         b.pos.x += (sx / sd) * push;
         b.pos.y += (sy / sd) * push;
       }
@@ -620,7 +758,7 @@ export function updateShadows(state, dt, time, particles, audio) {
 
     // Derribo si alcanza al jugador mientras está en la oscuridad (no frenada por la luz)
     const hitDist = Math.hypot(w.pos.x - b.pos.x, (w.pos.y - 2) - b.pos.y);
-    if (hitDist < w.radius + b.radius - 2 && !b.isLit) {
+    if (hitDist < w.radius + b.radius - 4 && !b.isLit) {
       w.status = "falling";
       w.fallTimer = 0;
       w.onLadder = false;
@@ -647,10 +785,11 @@ export function updateShadows(state, dt, time, particles, audio) {
 }
 
 /**
- * Render lateral de espectros de sombra (enjambre de partículas oscuras que se dispersa al iluminarlo).
- * Preparado para recibir sprites laterales en `spriteSet.shadow`.
+ * Render lateral de espectros de sombra (sprites reales normalizados con anclaje al cuerpo).
  */
-export function drawShadows(ctx, shadows, time, spriteSet = null) {
+export function drawShadows(ctx, shadows, time, assets = null) {
+  const shadowSet = assets?.shadow || null;
+
   for (let i = 0; i < shadows.length; i++) {
     const b = shadows[i];
     if (!b.alive) continue;
@@ -658,23 +797,56 @@ export function drawShadows(ctx, shadows, time, spriteSet = null) {
     const px = Math.round(b.pos.x);
     const py = Math.round(b.pos.y);
     const exp = b.lightExposure;
+    const isVanishing = b.isLit || exp > 0.04;
 
-    if (spriteSet?.shadow && spriteSet.shadow.length > 0) {
-      const idx = Math.floor(time * 8 + b.id) % spriteSet.shadow.length;
-      const img = spriteSet.shadow[idx];
-      if (img && img.complete && img.naturalWidth > 0) {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0.1, 1 - exp * 0.85);
-        ctx.drawImage(img, px - 18, py - 22, 36, 44);
-        ctx.restore();
-        continue;
+    if (shadowSet) {
+      const frames = isVanishing ? shadowSet.vanish : shadowSet.stalk;
+      if (frames && frames.length > 0) {
+        const idx = isVanishing
+          ? Math.min(frames.length - 1, Math.floor(exp * frames.length))
+          : Math.floor(time * SHADOW_METRICS.stalk.fps + b.id * 1.7) % frames.length;
+        const img = frames[idx];
+
+        if (img && img.complete && img.naturalWidth > 0) {
+          const cfg = isVanishing ? SHADOW_METRICS.vanish : SHADOW_METRICS.stalk;
+          const scale = SHADOW_DRAW_H / cfg.bodyH;
+          const dw = img.naturalWidth * scale;
+          const dh = img.naturalHeight * scale;
+          const bob = isVanishing ? 0 : Math.sin(time * 2.2 + b.floatPhase) * 2;
+
+          ctx.save();
+          ctx.globalAlpha = isVanishing
+            ? Math.max(0.2, 1 - Math.max(0, exp - 0.65) * 1.8)
+            : 0.96;
+          ctx.translate(px, Math.round(py + bob));
+          ctx.scale(b.facingDir || -1, 1);
+          ctx.drawImage(
+            img,
+            Math.round(-dw * cfg.anchorX),
+            Math.round(-dh * cfg.anchorY),
+            Math.round(dw),
+            Math.round(dh)
+          );
+          ctx.restore();
+
+          if (exp > 0.03) {
+            const bw = 28;
+            ctx.save();
+            ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
+            ctx.fillRect(px - bw / 2, py - 38, bw, 4);
+            ctx.fillStyle = "#ffd166";
+            ctx.fillRect(px - bw / 2, py - 38, Math.round(bw * exp), 4);
+            ctx.restore();
+          }
+          continue;
+        }
       }
     }
 
+    // Fallback de partículas mientras cargan los sprites
     ctx.save();
     ctx.globalAlpha = Math.max(0.12, 1 - exp * 0.82);
 
-    // Enjambre flotante que se expande y fragmenta al recibir luz
     const disperse = 1 + exp * 2.1;
     for (let k = 0; k < b.swarm.length; k++) {
       const s = b.swarm[k];
@@ -687,68 +859,70 @@ export function drawShadows(ctx, shadows, time, spriteSet = null) {
       ctx.fillRect(sx - Math.floor(s.size / 2), sy - Math.floor(s.size / 2), s.size, s.size);
     }
 
-    // Silueta espectral vertical
     const coreW = Math.max(4, Math.round(12 * (1 - exp * 0.6)));
     const coreH = Math.max(6, Math.round(18 * (1 - exp * 0.6)));
     ctx.fillStyle = b.isLit ? "#581c87" : "#070410";
     ctx.fillRect(px - Math.floor(coreW / 2), py - Math.floor(coreH / 2), coreW, coreH);
 
-    // Ojos rojos acechantes (se vuelven pálidos al congelarse bajo la lámpara)
     ctx.fillStyle = b.isLit ? "#fff1a8" : "#ef4444";
     ctx.fillRect(px - 5, py - 5, 3, 3);
     ctx.fillRect(px + 2, py - 5, 3, 3);
 
-    // Barra mínima de desvanecimiento solo mientras recibe luz
     if (exp > 0.03) {
       const bw = 26;
       ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
-      ctx.fillRect(px - bw / 2, py - 24, bw, 4);
+      ctx.fillRect(px - bw / 2, py - 36, bw, 4);
       ctx.fillStyle = "#ffd166";
-      ctx.fillRect(px - bw / 2, py - 24, Math.round(bw * exp), 4);
+      ctx.fillRect(px - bw / 2, py - 36, Math.round(bw * exp), 4);
     }
 
     ctx.restore();
   }
 }
 
-/** Destellos tenues de ojos rojos cercanos en la penumbra (respetando muros sólidos). */
+/** Destellos tenues de ojos rojos cercanos en la penumbra (alineados a la capucha real). */
 export function drawShadowGlints(ctx, state, time) {
   const { warrior: w, shadows, level } = state;
-  const ox = w.pos.x;
-  const oy = w.pos.y - 4;
+  const origin = getLanternOrigin(w, level);
+  const ox = origin.x;
+  const oy = origin.y;
+  const effective = getEffectiveLighting(state);
+  const glintMaxDist = 205 * (0.65 + 0.35 * effective.factor);
+
   for (let i = 0; i < shadows.length; i++) {
     const b = shadows[i];
     if (!b.alive || b.isLit) continue;
     const dist = Math.hypot(b.pos.x - ox, b.pos.y - oy);
-    if (dist > 185) continue;
+    if (dist > glintMaxDist) continue;
     if (!hasLineOfSight(ox, oy, b.pos.x, b.pos.y, level.segments)) continue;
 
-    const alpha = Math.max(0, (1 - dist / 185) * (0.55 + Math.sin(time * 7 + b.id) * 0.25));
+    const alpha = Math.max(0, (1 - dist / glintMaxDist) * (0.55 + Math.sin(time * 7 + b.id) * 0.25));
     const px = Math.round(b.pos.x);
     const py = Math.round(b.pos.y);
+    const dir = b.facingDir || -1;
+
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.fillStyle = "#ff3b3b";
-    ctx.fillRect(px - 5, py - 5, 3, 3);
-    ctx.fillRect(px + 2, py - 5, 3, 3);
+    ctx.fillRect(px + 9 * dir - 1, py - 14, 3, 3);
+    ctx.fillRect(px + 15 * dir - 1, py - 14, 3, 3);
     ctx.restore();
   }
 }
 
-/** Puerta de salida luminosa en vista lateral al final del recorrido. */
-export function drawExitDoor(ctx, exitPos, time, particles) {
+/** Portal de salida luminoso en vista lateral al final del recorrido. */
+export function drawExitDoor(ctx, exitPos, time, particles, assets = null) {
   const ex = Math.round(exitPos.x);
   const floorY = Math.round(exitPos.y);
-  const doorW = 34;
-  const doorH = 44;
+  const portalImg = assets?.portal || null;
 
-  if (Math.random() < 0.2) {
+  if (Math.random() < 0.22) {
     particles.emit({
-      x: ex + (Math.random() - 0.5) * 24,
-      y: floorY - 6 - Math.random() * 34,
+      x: ex + (Math.random() - 0.5) * 32,
+      y: floorY - 12 - Math.random() * 60,
       vx: (Math.random() - 0.5) * 10,
       vy: -14 - Math.random() * 14,
-      life: 0.6,
+      life: 0.65,
       size: 3,
       color: Math.random() < 0.5 ? "#3ddc84" : "#ffd166",
       layer: "world",
@@ -756,17 +930,35 @@ export function drawExitDoor(ctx, exitPos, time, particles) {
   }
 
   ctx.save();
-  // Marco de piedra lateral
+  if (portalImg && portalImg.complete && portalImg.naturalWidth > 0) {
+    const doorH = PORTAL_DRAW_H;
+    const doorW = Math.round(doorH * (portalImg.naturalWidth / portalImg.naturalHeight));
+    const pulse = 0.25 + Math.sin(time * 3.2) * 0.08;
+    const glow = ctx.createRadialGradient(ex, floorY - doorH * 0.45, 6, ex, floorY - doorH * 0.45, 58);
+    glow.addColorStop(0, `rgba(120, 255, 190, ${pulse})`);
+    glow.addColorStop(0.55, `rgba(255, 220, 120, ${pulse * 0.45})`);
+    glow.addColorStop(1, "rgba(61, 220, 132, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(ex, floorY - doorH * 0.45, 58, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.drawImage(portalImg, Math.round(ex - doorW / 2), floorY - doorH, doorW, doorH);
+    ctx.restore();
+    return;
+  }
+
+  // Fallback procedural
+  const doorW = 34;
+  const doorH = 44;
   ctx.fillStyle = "#3c486e";
   ctx.fillRect(ex - doorW / 2 - 4, floorY - doorH - 4, doorW + 8, doorH + 4);
-  // Interior luminoso
   const pulse = 0.72 + Math.sin(time * 3.5) * 0.22;
   ctx.fillStyle = `rgba(61, 220, 132, ${pulse * 0.45})`;
   ctx.fillRect(ex - doorW / 2, floorY - doorH, doorW, doorH);
   ctx.strokeStyle = "#3ddc84";
   ctx.lineWidth = 2;
   ctx.strokeRect(ex - doorW / 2 + 1, floorY - doorH + 1, doorW - 2, doorH - 2);
-  // Runa central
   ctx.fillStyle = "#ffd166";
   ctx.fillRect(ex - 3, floorY - doorH / 2 - 3, 6, 6);
   ctx.restore();

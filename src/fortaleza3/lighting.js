@@ -1,9 +1,11 @@
 /**
  * Motor de iluminación dinámica 2D por raycasting adaptado a vista lateral con cámara scroll.
  * Proyecta sombras nítidas contra suelos, techos y muros sólidos del nivel.
+ * Pasado el 60% de la distancia hacia la salida, la luz se drena gradualmente hasta 0%.
  */
 
 import { castLightCone, castAmbientPolygon } from "./geometry";
+import { getLanternOrigin, FALL_DURATION } from "./entities";
 
 export const LIGHTING_CONFIG = {
   coneHalfFov: (27 * Math.PI) / 180, // 54° de apertura total
@@ -11,7 +13,37 @@ export const LIGHTING_CONFIG = {
   penumbraRadius: 96,
   penumbraCut: 0.48,
   ambientDarkness: 0.96,
+  drainTriggerRatio: 0.6, // Al superar el 60% de la distancia hacia la salida comienza el drenaje
+  drainDurationSec: 55,   // Drenaje lento y gradual de 100% a 0% en 55 segundos (límite de tiempo)
 };
+
+/** Distancia horizontal a partir de la cual se activa el drenaje gradual de luz. */
+export function getDrainTriggerDist(level) {
+  return (level.exitPos.x - level.startPos.x) * LIGHTING_CONFIG.drainTriggerRatio;
+}
+
+/** Activa y avanza el drenaje temporal de luz hasta 0 una vez superado el 60% del recorrido. */
+export function updateLightDrain(state, dt) {
+  const traveled = Math.max(0, state.warrior.pos.x - state.level.startPos.x);
+  if (!state.drainActive && traveled >= getDrainTriggerDist(state.level)) {
+    state.drainActive = true;
+  }
+  if (state.drainActive) {
+    state.lightFactor = Math.max(0, state.lightFactor - dt / LIGHTING_CONFIG.drainDurationSec);
+  }
+  return state.lightFactor;
+}
+
+/** Devuelve el alcance efectivo actual de cono y penumbra compartido por iluminación y entidades. */
+export function getEffectiveLighting(state) {
+  const raw = typeof state?.lightFactor === "number" ? state.lightFactor : 1;
+  const factor = Math.max(0, Math.min(1, raw));
+  return {
+    factor,
+    coneRange: LIGHTING_CONFIG.coneRange * factor,
+    penumbraRadius: LIGHTING_CONFIG.penumbraRadius * factor,
+  };
+}
 
 export function createLightingBuffer(width, height) {
   const canvas = document.createElement("canvas");
@@ -48,17 +80,26 @@ export function drawLightingOverlay(mainCtx, buffer, state, time) {
   const W = lightCanvas.width;
   const H = lightCanvas.height;
 
-  // Origen de la lámpara a la altura del torso/mano del guerrero
-  const ox = w.pos.x;
-  const oy = w.pos.y - 4;
+  // Origen exacto de la lámpara en la mano del guerrero (sin atravesar muros)
+  const origin = getLanternOrigin(w, level);
+  const ox = origin.x;
+  const oy = origin.y;
 
+  const fallingFade =
+    w.status === "falling" ? Math.max(0.1, 1 - (w.fallTimer || 0) / FALL_DURATION) : 1;
+
+  const effective = getEffectiveLighting(state);
+  const dimFade = effective.factor < 0.15 ? effective.factor / 0.15 : 1;
   const flicker = 1 + Math.sin(time * 12) * 0.016 + Math.sin(time * 27) * 0.011;
-  const coneRange = LIGHTING_CONFIG.coneRange * flicker;
-  const penumbraRadius = LIGHTING_CONFIG.penumbraRadius * (0.98 + flicker * 0.02);
+  const coneRange = effective.coneRange * flicker;
+  const penumbraRadius =
+    effective.penumbraRadius *
+    (0.98 + flicker * 0.02) *
+    (w.status === "falling" ? 0.55 + 0.45 * fallingFade : 1);
 
   const { nearSegs, nearCorners } = filterNearbyGeometry(
     ox,
-    coneRange,
+    Math.max(coneRange, penumbraRadius),
     level.segments,
     level.corners
   );
@@ -74,27 +115,36 @@ export function drawLightingOverlay(mainCtx, buffer, state, time) {
   ctx.globalCompositeOperation = "destination-out";
 
   // 2. Penumbra cercana al jugador (ocluida por pisos, techos y muros)
-  const ambPoly = castAmbientPolygon(ox, oy, penumbraRadius, nearSegs, 44);
-  if (ambPoly.length > 2) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(ambPoly[0].x, ambPoly[0].y);
-    for (let i = 1; i < ambPoly.length; i++) ctx.lineTo(ambPoly[i].x, ambPoly[i].y);
-    ctx.closePath();
-    ctx.clip();
+  if (penumbraRadius > 3) {
+    const ambPoly = castAmbientPolygon(ox, oy, penumbraRadius, nearSegs, 44);
+    if (ambPoly.length > 2) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(ambPoly[0].x, ambPoly[0].y);
+      for (let i = 1; i < ambPoly.length; i++) ctx.lineTo(ambPoly[i].x, ambPoly[i].y);
+      ctx.closePath();
+      ctx.clip();
 
-    const gAmb = ctx.createRadialGradient(ox, oy, 6, ox, oy, penumbraRadius);
-    gAmb.addColorStop(0, `rgba(0, 0, 0, ${w.status === "falling" ? 0.28 : 0.72})`);
-    gAmb.addColorStop(0.55, `rgba(0, 0, 0, ${w.status === "falling" ? 0.14 : LIGHTING_CONFIG.penumbraCut})`);
-    gAmb.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = gAmb;
-    ctx.fillRect(ox - penumbraRadius, oy - penumbraRadius, penumbraRadius * 2, penumbraRadius * 2);
-    ctx.restore();
+      const innerAmb = Math.min(6, penumbraRadius * 0.2);
+      const gAmb = ctx.createRadialGradient(ox, oy, innerAmb, ox, oy, penumbraRadius);
+      gAmb.addColorStop(
+        0,
+        `rgba(0, 0, 0, ${(w.status === "falling" ? 0.6 * fallingFade : 0.78) * dimFade})`
+      );
+      gAmb.addColorStop(
+        0.55,
+        `rgba(0, 0, 0, ${(w.status === "falling" ? 0.3 * fallingFade : LIGHTING_CONFIG.penumbraCut) * dimFade})`
+      );
+      gAmb.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = gAmb;
+      ctx.fillRect(ox - penumbraRadius, oy - penumbraRadius, penumbraRadius * 2, penumbraRadius * 2);
+      ctx.restore();
+    }
   }
 
   // 3. Cono principal 360° de la lámpara con raycasting exacto
   let conePoly = [];
-  if (w.status !== "falling") {
+  if (w.status !== "falling" && coneRange > 4) {
     conePoly = castLightCone(
       ox,
       oy,
@@ -114,10 +164,11 @@ export function drawLightingOverlay(mainCtx, buffer, state, time) {
       ctx.closePath();
       ctx.clip();
 
-      const gCone = ctx.createRadialGradient(ox, oy, 8, ox, oy, coneRange);
-      gCone.addColorStop(0, "rgba(0, 0, 0, 1)");
-      gCone.addColorStop(0.65, "rgba(0, 0, 0, 0.94)");
-      gCone.addColorStop(0.88, "rgba(0, 0, 0, 0.55)");
+      const innerCone = Math.min(8, coneRange * 0.15);
+      const gCone = ctx.createRadialGradient(ox, oy, innerCone, ox, oy, coneRange);
+      gCone.addColorStop(0, `rgba(0, 0, 0, ${dimFade})`);
+      gCone.addColorStop(0.65, `rgba(0, 0, 0, ${0.94 * dimFade})`);
+      gCone.addColorStop(0.88, `rgba(0, 0, 0, ${0.55 * dimFade})`);
       gCone.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = gCone;
       ctx.fillRect(ox - coneRange, oy - coneRange, coneRange * 2, coneRange * 2);
@@ -125,13 +176,13 @@ export function drawLightingOverlay(mainCtx, buffer, state, time) {
     }
   }
 
-  // Halo tenue alrededor de la puerta de salida
+  // Halo tenue alrededor del portal de salida (96px de alto)
   const ex = level.exitPos.x;
-  const ey = level.exitPos.y - 26;
-  const exitR = 64 + Math.sin(time * 3.2) * 6;
-  const gExit = ctx.createRadialGradient(ex, ey, 6, ex, ey, exitR);
-  gExit.addColorStop(0, "rgba(0, 0, 0, 0.72)");
-  gExit.addColorStop(0.6, "rgba(0, 0, 0, 0.25)");
+  const ey = level.exitPos.y - 46;
+  const exitR = 78 + Math.sin(time * 3.2) * 6;
+  const gExit = ctx.createRadialGradient(ex, ey, 8, ex, ey, exitR);
+  gExit.addColorStop(0, "rgba(0, 0, 0, 0.85)");
+  gExit.addColorStop(0.6, "rgba(0, 0, 0, 0.34)");
   gExit.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = gExit;
   ctx.beginPath();
@@ -145,7 +196,7 @@ export function drawLightingOverlay(mainCtx, buffer, state, time) {
   mainCtx.drawImage(lightCanvas, 0, 0);
 
   // 4. Tinte cálido aditivo del haz de la lámpara
-  if (conePoly.length > 1) {
+  if (conePoly.length > 1 && coneRange > 4) {
     mainCtx.translate(-camera.x, -camera.y);
     mainCtx.globalCompositeOperation = "lighter";
     mainCtx.beginPath();
@@ -153,9 +204,10 @@ export function drawLightingOverlay(mainCtx, buffer, state, time) {
     for (let i = 0; i < conePoly.length; i++) mainCtx.lineTo(conePoly[i].x, conePoly[i].y);
     mainCtx.closePath();
 
-    const warm = mainCtx.createRadialGradient(ox, oy, 4, ox, oy, coneRange);
-    warm.addColorStop(0, "rgba(255, 214, 118, 0.22)");
-    warm.addColorStop(0.45, "rgba(255, 168, 76, 0.10)");
+    const innerWarm = Math.min(4, coneRange * 0.12);
+    const warm = mainCtx.createRadialGradient(ox, oy, innerWarm, ox, oy, coneRange);
+    warm.addColorStop(0, `rgba(255, 214, 118, ${0.22 * dimFade})`);
+    warm.addColorStop(0.45, `rgba(255, 168, 76, ${0.10 * dimFade})`);
     warm.addColorStop(1, "rgba(255, 130, 40, 0)");
     mainCtx.fillStyle = warm;
     mainCtx.fill();
